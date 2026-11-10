@@ -6,6 +6,13 @@
         <span class="head-no">订单号：{{ detail.orderNo }}</span>
         <span class="head-time">下单时间：{{ detail.createdTime?.replace('T', ' ') }}</span>
       </div>
+      <div v-if="detail.status === 0 && detail.payRemainingSeconds != null"
+           class="pay-timer" :class="{ urgent: isUrgent(remain), expired: remain <= 0 }">
+        <template v-if="remain > 0">
+          请在 <b>{{ formatCountdown(remain) }}</b> 内完成支付，超时订单将自动取消（库存回补）
+        </template>
+        <template v-else>已超过支付时限，系统将在下次扫描时关闭该订单</template>
+      </div>
       <div class="head-ops">
         <el-button v-if="detail.status === 0" type="primary" size="large" @click="openPay">立即支付 ¥{{ detail.payAmount }}</el-button>
         <el-button v-if="detail.status === 0" size="large" @click="cancel">取消订单</el-button>
@@ -78,6 +85,7 @@
       <div class="pay-box">
         <div class="pay-amount-big">¥{{ detail.payAmount }}</div>
         <div class="pay-tip">本毕设采用模拟支付，点击确认即支付成功</div>
+        <div v-if="remain > 0" class="pay-left">剩余支付时间 <b>{{ formatCountdown(remain) }}</b></div>
       </div>
       <template #footer>
         <el-button @click="payDialog = false">取消</el-button>
@@ -137,9 +145,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { formatCountdown, isUrgent } from '../utils/countdown'
 import { getOrderDetail, cancelOrder, confirmOrder, getOrderTrack, payOrder } from '../api/order'
 import { submitComment } from '../api/comment'
 import { applyAfterSale, getMyAfterSalePage, cancelAfterSale } from '../api/afterSale'
@@ -154,6 +163,18 @@ const commentDialog = ref(false)
 const commenting = ref(false)
 const commentForms = ref({})
 const placeholder = 'https://via.placeholder.com/80'
+
+// —— 待付款倒计时（服务端下发基数，本地按停留时间递减）
+const tickNow = ref(Date.now())
+const loadedAt = ref(Date.now())
+const zeroRefreshed = ref(false)
+let timer = null
+const remain = computed(() => {
+  const base = detail.value?.payRemainingSeconds
+  if (base == null) return 0
+  const elapsed = Math.floor((tickNow.value - loadedAt.value) / 1000)
+  return Math.max(0, base - elapsed)
+})
 
 // 售后
 const afterSales = ref([])
@@ -231,6 +252,8 @@ const statusText = (s) => statusMap[s] || '未知'
 
 async function load() {
   detail.value = await getOrderDetail(route.params.id)
+  loadedAt.value = Date.now()
+  tickNow.value = loadedAt.value
   if (detail.value.logistics) {
     tracks.value = await getOrderTrack(route.params.id)
   } else {
@@ -309,6 +332,18 @@ onMounted(async () => {
   await load()
   if (route.query.pay === '1') openPay()
   if (route.query.comment === '1') openComment()
+  timer = setInterval(() => {
+    tickNow.value = Date.now()
+    // 归零后同步一次后端：订单可能已被定时任务关闭，页面要跟着变
+    if (detail.value?.status === 0 && remain.value <= 0 && !zeroRefreshed.value) {
+      zeroRefreshed.value = true
+      load()
+    }
+  }, 1000)
+})
+
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
 })
 </script>
 
@@ -318,6 +353,13 @@ onMounted(async () => {
 .head-row { display: flex; align-items: center; justify-content: center; gap: 20px; margin-bottom: 16px; }
 .head-status { color: #dc2626; font-size: 20px; }
 .head-no, .head-time { color: #94a3b8; font-size: 13px; }
+.pay-timer { display: inline-block; margin-bottom: 14px; padding: 5px 16px; border-radius: 14px;
+             background: #fef3c7; color: #b45309; font-size: 13px; }
+.pay-timer b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.pay-timer.urgent { background: #fee2e2; color: #b91c1c; }
+.pay-timer.expired { background: #f1f5f9; color: #64748b; }
+.pay-left { margin-top: 10px; font-size: 13px; color: #b45309; }
+.pay-left b { font-variant-numeric: tabular-nums; }
 .block { margin-top: 16px; }
 .recv { font-weight: 600; }
 .recv-addr { color: #64748b; margin-top: 4px; }

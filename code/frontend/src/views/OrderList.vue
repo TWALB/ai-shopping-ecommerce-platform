@@ -16,7 +16,15 @@
         <div class="oc-head">
           <span class="oc-shop">🏪 {{ o.shopName }}</span>
           <span class="oc-no">订单号：{{ o.orderNo }}</span>
-          <span class="oc-status">{{ statusText(o.status) }}</span>
+          <span class="oc-right">
+            <span v-if="o.status === 0 && o.payRemainingSeconds != null"
+                  class="oc-cd"
+                  :class="{ urgent: isUrgent(remainingOf(o)), expired: remainingOf(o) <= 0 }">
+              <template v-if="remainingOf(o) > 0">剩 {{ formatCountdown(remainingOf(o)) }} 自动关闭</template>
+              <template v-else>已超时，等待系统关闭</template>
+            </span>
+            <span class="oc-status">{{ statusText(o.status) }}</span>
+          </span>
         </div>
         <div class="oc-body" @click="$router.push(`/orders/${o.id}`)">
           <el-image :src="o.firstImage || placeholder" fit="cover" class="oc-img" />
@@ -42,9 +50,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getOrderPage, cancelOrder, confirmOrder } from '../api/order'
+import { formatCountdown, isUrgent } from '../utils/countdown'
 
 const orders = ref([])
 const activeStatus = ref('')
@@ -52,6 +61,19 @@ const pageNum = ref(1)
 const pageSize = 10
 const total = ref(0)
 const placeholder = 'https://via.placeholder.com/120'
+
+// —— 待付款倒计时：服务端下发剩余秒数，这里只按页面停留时间本地递减
+const tickNow = ref(Date.now())
+const loadedAt = ref(Date.now())
+const zeroRefreshed = new Set()
+let timer = null
+
+/** 某订单当前剩余秒数（本地递减后的值） */
+function remainingOf(o) {
+  if (o.payRemainingSeconds == null) return 0
+  const elapsed = Math.floor((tickNow.value - loadedAt.value) / 1000)
+  return Math.max(0, o.payRemainingSeconds - elapsed)
+}
 
 const statusMap = { 0: '待付款', 1: '待发货', 2: '待收货', 3: '已完成', 4: '已取消', 5: '售后中' }
 const statusText = (s) => statusMap[s] || '未知'
@@ -61,6 +83,9 @@ async function load() {
   const data = await getOrderPage(params)
   orders.value = data.list || []
   total.value = data.total || 0
+  // 倒计时基数变了，重置本地计时起点
+  loadedAt.value = Date.now()
+  tickNow.value = loadedAt.value
 }
 
 async function cancel(o) {
@@ -77,7 +102,24 @@ async function confirm(o) {
   load()
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  timer = setInterval(() => {
+    tickNow.value = Date.now()
+    // 归零后与后端同步一次：订单可能刚被定时任务关掉，此时应显示「已取消」而不是继续停在待付款
+    orders.value.forEach((o) => {
+      if (o.status === 0 && o.payRemainingSeconds != null
+          && remainingOf(o) <= 0 && !zeroRefreshed.has(o.id)) {
+        zeroRefreshed.add(o.id)
+        load()
+      }
+    })
+  }, 1000)
+})
+
+onUnmounted(() => {
+  if (timer) clearInterval(timer)
+})
 </script>
 
 <style scoped>
@@ -86,7 +128,11 @@ onMounted(load)
 .oc-head { display: flex; align-items: center; gap: 16px; background: #f8fafc; padding: 10px 16px; font-size: 13px; }
 .oc-shop { font-weight: 600; }
 .oc-no { color: #94a3b8; }
-.oc-status { margin-left: auto; color: #dc2626; font-weight: 600; }
+.oc-right { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
+.oc-status { color: #dc2626; font-weight: 600; }
+.oc-cd { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #fef3c7; color: #b45309; white-space: nowrap; }
+.oc-cd.urgent { background: #fee2e2; color: #b91c1c; font-weight: 600; }
+.oc-cd.expired { background: #f1f5f9; color: #64748b; }
 .oc-body { display: flex; align-items: center; gap: 16px; padding: 14px 16px; cursor: pointer; }
 .oc-img { width: 90px; height: 90px; border-radius: 8px; }
 .oc-count { color: #64748b; }

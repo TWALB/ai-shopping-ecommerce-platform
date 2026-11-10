@@ -35,6 +35,12 @@ public class OrderDetailVO {
 
     private LocalDateTime finishTime;
 
+    /** 支付截止时间（仅待付款订单有值） */
+    private LocalDateTime payDeadline;
+
+    /** 剩余支付秒数（仅待付款订单有值，已超时为 0） */
+    private Integer payRemainingSeconds;
+
     /** 收货人快照 */
     private ReceiverVO receiver;
 

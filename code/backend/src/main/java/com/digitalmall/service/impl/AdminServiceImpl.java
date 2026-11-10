@@ -6,12 +6,14 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.digitalmall.common.BusinessException;
 import com.digitalmall.common.PageResult;
+import com.digitalmall.common.PayDeadline;
 import com.digitalmall.dto.NoticeRequest;
 import com.digitalmall.entity.*;
 import com.digitalmall.mapper.*;
 import com.digitalmall.security.UserContext;
 import com.digitalmall.service.AdminService;
 import com.digitalmall.vo.*;
+import org.springframework.beans.factory.annotation.Value;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,10 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class AdminServiceImpl implements AdminService {
+
+    /** 与买家端同一阈值：后台也能看到待付款订单还剩多久自动关闭 */
+    @Value("${order.timeout.minutes:30}")
+    private int payTimeoutMinutes = 30;
 
     private final SysUserMapper sysUserMapper;
     private final ShopMapper shopMapper;
@@ -180,6 +186,7 @@ public class AdminServiceImpl implements AdminService {
     public PageResult<com.digitalmall.vo.OrderVO> orderPage(Integer status, String orderNo, long pageNum, long pageSize) {
         Page<com.digitalmall.vo.OrderVO> page = new Page<>(pageNum, pageSize);
         IPage<com.digitalmall.vo.OrderVO> ip = orderMapper.selectAdminOrderPage(page, status, orderNo);
+        ip.getRecords().forEach(v -> PayDeadline.fill(v, payTimeoutMinutes));
         return PageResult.of(ip);
     }
 

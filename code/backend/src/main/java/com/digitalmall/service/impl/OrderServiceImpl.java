@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.digitalmall.common.BusinessException;
 import com.digitalmall.common.PageResult;
+import com.digitalmall.common.PayDeadline;
 import com.digitalmall.dto.CreateOrderRequest;
 import com.digitalmall.entity.*;
 import com.digitalmall.mapper.*;
@@ -33,6 +34,10 @@ import java.util.stream.Collectors;
 @Slf4j
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
+
+    /** 待付款自动关单阈值（分钟）：与定时任务共用 order.timeout.minutes，保证倒计时与真实关单一致 */
+    @org.springframework.beans.factory.annotation.Value("${order.timeout.minutes:30}")
+    private int payTimeoutMinutes = 30;
 
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
@@ -169,6 +174,8 @@ public class OrderServiceImpl implements OrderService {
     public PageResult<OrderVO> page(Integer status, long pageNum, long pageSize) {
         Page<OrderVO> page = new Page<>(pageNum, pageSize);
         IPage<OrderVO> ip = orderMapper.selectOrderVOList(page, uid(), status);
+        // 待付款订单补「剩余支付时间」，前端据此显示倒计时
+        ip.getRecords().forEach(v -> PayDeadline.fill(v, payTimeoutMinutes));
         return PageResult.of(ip);
     }
 
@@ -177,6 +184,7 @@ public class OrderServiceImpl implements OrderService {
         Order order = checkOwnOrder(id);
         OrderDetailVO vo = new OrderDetailVO();
         BeanUtils.copyProperties(order, vo);
+        PayDeadline.fill(vo, payTimeoutMinutes);
 
         // 收货人快照
         OrderDetailVO.ReceiverVO receiver = new OrderDetailVO.ReceiverVO();
