@@ -115,6 +115,14 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <!-- 测试输出固定 UTF-8：默认编码下 @DisplayName 与断言里的中文会显示成 ?，评审看报告时无法阅读 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-Dfile.encoding=UTF-8</argLine>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>
