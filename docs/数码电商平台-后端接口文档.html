@@ -795,6 +795,15 @@ const reader = resp.body.getReader(); <span class="c">// 按 event/data 分帧�
         </div>
       </details>
 
+      <details class="api" data-path="/admin/order/close-expired" data-desc="超时关单">
+        <summary><span class="m post">POST</span><code class="p">/admin/order/close-expired</code><span class="tag adm">管理员</span><span class="d">立即执行一次超时未支付订单关闭（定时任务每 5 分钟自动执行）</span></summary>
+        <div class="body">
+          <table><tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+          <tr><td>—</td><td>—</td><td>—</td><td>无参数，阈值取自 order.timeout.minutes</td></tr></table>
+          <p class="note">返回 { closed: 本轮关闭单数, timeoutMinutes: 阈值 }。只有 status=0 且下单超过阈值的订单会被关闭；被支付或手动取消抢先的订单不计入，也不回补库存。</p>
+        </div>
+      </details>
+
       <details class="api" data-path="/admin/after-sale/page" data-desc="售后管理">
         <summary><span class="m get">GET</span><code class="p">/admin/after-sale/page</code><span class="tag adm">管理员</span><span class="d">售后单管理（含平台介入单）</span></summary>
         <div class="body"></div>

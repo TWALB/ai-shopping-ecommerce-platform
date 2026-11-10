@@ -31,6 +31,15 @@ mybatis-plus:
     db-config:
       id-type: auto
 
+# 订单超时自动关单：待付款超过 minutes 分钟即自动取消并回补库存
+# 演示时可把 minutes 调成 1，或直接调 POST /api/admin/order/close-expired 手工触发一次
+order:
+  timeout:
+    enabled: true            # false 则关闭定时任务（手工触发接口仍然可用）
+    minutes: 30              # 下单后多少分钟未支付视为超时
+    scan-interval-ms: 300000 # 每 5 分钟扫一次
+    initial-delay-ms: 60000  # 启动后延迟 1 分钟再首次执行，避免和启动期 SQL 抢连接
+
 # JWT 配置（生产环境务必更换 secret）
 jwt:
   secret: digital-mall-secret-key-please-change-in-production-0123456789

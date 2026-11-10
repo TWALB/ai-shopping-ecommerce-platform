@@ -5,9 +5,11 @@ import com.digitalmall.common.Result;
 import com.digitalmall.dto.NoticeRequest;
 import com.digitalmall.security.RequireRole;
 import com.digitalmall.service.AdminService;
+import com.digitalmall.service.OrderExpireService;
 import com.digitalmall.service.RetrievalEvalService;
 import com.digitalmall.vo.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,6 +27,11 @@ public class AdminController {
 
     private final AdminService adminService;
     private final RetrievalEvalService retrievalEvalService;
+    private final OrderExpireService orderExpireService;
+
+    /** 与定时任务共用同一个阈值配置，避免手工触发与自动关闭口径不一致 */
+    @Value("${order.timeout.minutes:30}")
+    private int timeoutMinutes;
 
     /**
      * 导购检索离线评测：跑一遍标注评测集，返回意图/槽位/召回指标、基线与本文方案的差值、失败样本。
@@ -148,5 +155,15 @@ public class AdminController {
                                                                @RequestParam(defaultValue = "1") long pageNum,
                                                                @RequestParam(defaultValue = "10") long pageSize) {
         return Result.success(adminService.operationLogPage(module, username, pageNum, pageSize));
+    }
+
+    /**
+     * 手工触发一次超时关单（定时任务默认每 5 分钟自动跑，这里给演示和排障留一个立即执行的入口）。
+     * 返回本轮实际关闭的订单数；被支付或手动取消抢先的订单不计入。
+     */
+    @PostMapping("/order/close-expired")
+    public Result<Map<String, Object>> closeExpiredOrders() {
+        int closed = orderExpireService.closeExpired(timeoutMinutes);
+        return Result.success(Map.of("closed", closed, "timeoutMinutes", timeoutMinutes));
     }
 }
