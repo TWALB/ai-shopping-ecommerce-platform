@@ -19,8 +19,9 @@
           <span class="oc-right">
             <span v-if="o.status === 0 && o.payRemainingSeconds != null"
                   class="oc-cd"
+                  :title="remainingOf(o) > 0 ? '超时未支付将自动关闭订单' : '已超时，等待系统关闭'"
                   :class="{ urgent: isUrgent(remainingOf(o)), expired: remainingOf(o) <= 0 }">
-              <template v-if="remainingOf(o) > 0">剩 {{ formatCountdown(remainingOf(o)) }} 自动关闭</template>
+              <template v-if="remainingOf(o) > 0">{{ formatCountdown(remainingOf(o)) }}</template>
               <template v-else>已超时，等待系统关闭</template>
             </span>
             <span class="oc-status">{{ statusText(o.status) }}</span>
@@ -130,7 +131,8 @@ onUnmounted(() => {
 .oc-no { color: #94a3b8; }
 .oc-right { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
 .oc-status { color: #dc2626; font-weight: 600; }
-.oc-cd { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #fef3c7; color: #b45309; white-space: nowrap; }
+.oc-cd { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #fef3c7; color: #b45309;
+         white-space: nowrap; font-variant-numeric: tabular-nums; cursor: default; }
 .oc-cd.urgent { background: #fee2e2; color: #b91c1c; font-weight: 600; }
 .oc-cd.expired { background: #f1f5f9; color: #64748b; }
 .oc-body { display: flex; align-items: center; gap: 16px; padding: 14px 16px; cursor: pointer; }

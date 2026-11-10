@@ -9,7 +9,7 @@
       <div v-if="detail.status === 0 && detail.payRemainingSeconds != null"
            class="pay-timer" :class="{ urgent: isUrgent(remain), expired: remain <= 0 }">
         <template v-if="remain > 0">
-          请在 <b>{{ formatCountdown(remain) }}</b> 内完成支付，超时订单将自动取消（库存回补）
+          请在 <b>{{ formatCountdown(remain) }}</b> 内完成支付，超时订单将自动取消
         </template>
         <template v-else>已超过支付时限，系统将在下次扫描时关闭该订单</template>
       </div>
