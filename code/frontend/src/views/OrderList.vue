@@ -90,7 +90,20 @@ async function load() {
 }
 
 async function cancel(o) {
-  await ElMessageBox.confirm('取消后库存将回补，确定取消该订单吗？', '提示', { type: 'warning' })
+  try {
+    await ElMessageBox.confirm(
+      '取消后无法恢复，如需购买请重新下单。',
+      '确定取消该订单吗？',
+      {
+        type: 'warning',
+        confirmButtonText: '确定取消',
+        cancelButtonText: '暂不取消',
+        confirmButtonClass: 'el-button--danger'
+      }
+    )
+  } catch {
+    return // 用户选择「暂不取消」
+  }
   await cancelOrder(o.id)
   ElMessage.success('订单已取消')
   load()
