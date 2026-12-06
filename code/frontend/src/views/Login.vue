@@ -12,7 +12,7 @@
             <el-form-item prop="password"><el-input v-model="loginForm.password" name="password" autocomplete="current-password" type="password" placeholder="密码" size="large" show-password /></el-form-item>
             <el-button type="primary" size="large" class="submit" :loading="loginLoading" @click="handleLogin">登录</el-button>
             <div class="forgot-link">
-              <el-link type="primary" :underline="false" @click="openForgot">忘记密码？</el-link>
+              <el-link type="primary" :underline="false" @click="openForgot">忘记密码</el-link>
             </div>
           </el-form>
         </el-tab-pane>
@@ -50,7 +50,7 @@
           <el-input v-model="forgotForm.newPassword" type="password" show-password placeholder="6-20 位" />
         </el-form-item>
       </el-form>
-      <div class="tip">开发环境未接入短信网关，验证码会打印在后端日志（搜索「模拟短信」）。</div>
+      <div v-if="isDev" class="tip">开发环境不发短信，验证码在后端控制台。</div>
       <template #footer>
         <el-button @click="forgotDialog = false">取消</el-button>
         <el-button type="primary" :loading="forgotLoading" @click="submitForgot">重置密码</el-button>
@@ -69,6 +69,7 @@ import { useUserStore } from '../stores/user'
 const router = useRouter()
 const userStore = useUserStore()
 const activeTab = ref('login')
+const isDev = import.meta.env.DEV
 const loginLoading = ref(false)
 const regLoading = ref(false)
 const loginFormRef = ref(null)
