@@ -37,14 +37,14 @@
         <h1 class="p-title">{{ detail.product.productName }}</h1>
         <p class="p-brief">{{ detail.product.productTitle || detail.product.brief }}</p>
         <div class="price-box">
-          <span class="price">¥{{ detail.product.price }}</span>
-          <span class="origin-price" v-if="detail.product.originalPrice">¥{{ detail.product.originalPrice }}</span>
-          <el-tag size="small" type="warning" v-if="detail.product.tags">{{ detail.product.tags }}</el-tag>
+          <span class="price">¥{{ fmtPrice(currentPrice) }}</span>
+          <span class="origin-price" v-if="detail.product.originalPrice">¥{{ fmtPrice(detail.product.originalPrice) }}</span>
+          <el-tag v-for="t in tagList" :key="t" size="small" type="info">{{ t }}</el-tag>
         </div>
         <div class="meta-row">
-          <span>已售 {{ detail.product.sales }} 件</span>
-          <span>浏览 {{ detail.product.viewCount }}</span>
-          <span>库存 {{ detail.product.stock }}</span>
+          <span>已售 {{ fmtNum(detail.product.sales) }} 件</span>
+          <span>浏览 {{ fmtNum(detail.product.viewCount) }} 次</span>
+          <span>库存 {{ fmtNum(currentStock) }} 件</span>
         </div>
 
         <!-- 店铺信息 -->
@@ -59,7 +59,7 @@
           <div class="sku-label">选择规格：</div>
           <el-radio-group v-model="selectedSkuId">
             <el-radio-button v-for="s in detail.skus" :key="s.id" :value="s.id">
-              {{ s.skuName }}（¥{{ s.price }}）
+              {{ s.skuName }}
             </el-radio-button>
           </el-radio-group>
         </div>
@@ -182,14 +182,25 @@ const gallery = computed(() => {
   return [...new Set(list.filter(Boolean))]
 })
 
-const maxStock = computed(() => {
-  if (!detail.value) return 1
-  if (selectedSkuId.value) {
-    const sku = detail.value.skus.find((s) => s.id === selectedSkuId.value)
-    return sku ? Math.max(sku.stock, 1) : 1
-  }
-  return Math.max(detail.value.product.stock, 1)
-})
+const currentSku = computed(() => detail.value?.skus.find((s) => s.id === selectedSkuId.value) || null)
+/** 价格与库存都跟着所选规格走：规格不同价格不同，库存也只算这一档 */
+const currentPrice = computed(() => currentSku.value?.price ?? detail.value?.product.price ?? 0)
+const currentStock = computed(() => (selectedSkuId.value ? currentSku.value?.stock ?? 0 : detail.value?.product.stock ?? 0))
+
+const tagList = computed(() =>
+  (detail.value?.product.tags || '')
+    .split(/[,，]/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+)
+
+const fmtPrice = (v) => {
+  const n = Number(v || 0)
+  return n.toLocaleString('zh-CN', { maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })
+}
+const fmtNum = (v) => Number(v || 0).toLocaleString('zh-CN')
+
+const maxStock = computed(() => Math.max(currentStock.value, 1))
 
 async function load() {
   loading.value = true
@@ -310,9 +321,9 @@ onMounted(load)
 .p-title { margin-bottom: var(--space-2); color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); font-weight: var(--fw-h1); }
 .p-brief { margin-bottom: var(--space-3); color: var(--color-gray-500); line-height: var(--lh-body-lg); }
 .price-box { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-price-bg); border-radius: var(--radius-md); }
-.price { color: var(--color-price); font-size: 26px; font-weight: 800; }
-.origin-price { color: var(--color-gray-400); text-decoration: line-through; }
-.meta-row { display: flex; gap: var(--space-5); margin-bottom: var(--space-3); color: var(--color-gray-500); font-size: var(--fs-caption); }
+.price { color: var(--color-price); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.origin-price { color: var(--color-gray-400); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; text-decoration: line-through; }
+.meta-row { display: flex; gap: var(--space-5); margin-bottom: var(--space-3); color: var(--color-gray-500); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
 .shop-box { display: flex; align-items: center; gap: 6px; margin-bottom: var(--space-3); padding: 10px 0; border-top: 1px dashed var(--color-gray-200); border-bottom: 1px dashed var(--color-gray-200); }
 .shop-name { font-weight: 600; }
 .shop-ask { margin-left: auto; }
