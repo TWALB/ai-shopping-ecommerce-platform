@@ -17,6 +17,7 @@ public interface OrderMapper extends BaseMapper<Order> {
             "o.pay_amount, o.created_time, " +
             "(SELECT COUNT(*) FROM order_item oi WHERE oi.order_id = o.id) AS item_count, " +
             "(SELECT MIN(oi2.product_image) FROM order_item oi2 WHERE oi2.order_id = o.id) AS first_image, " +
+            "(SELECT oi3.product_name FROM order_item oi3 WHERE oi3.order_id = o.id ORDER BY oi3.id LIMIT 1) AS first_item_name, " +
             "(SELECT COUNT(*) FROM comment c WHERE c.order_id = o.id) AS commented " +
             "FROM `order` o JOIN shop s ON o.shop_id = s.id " +
             "WHERE o.user_id = #{userId} " +

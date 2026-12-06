@@ -34,6 +34,9 @@ public class OrderVO {
     /** 首图 */
     private String firstImage;
 
+    /** 首件商品名（快照）：列表里认得出买的是哪件，不必点进详情 */
+    private String firstItemName;
+
     /** 已提交评价条数（0 表示未评价） */
     private Integer commented;
 
