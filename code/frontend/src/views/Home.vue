@@ -25,14 +25,14 @@
             <div class="p-bottom">
               <div class="p-price"><span class="p-currency">¥</span><span class="p-value">{{ fmtPrice(p.price) }}</span></div>
               <div class="p-side">
-                <span class="p-sales">已售 {{ p.sales }} 件</span>
+                <span v-if="p.sales > 0" class="p-sales">已售 {{ p.sales }} 件</span>
                 <span class="p-go" aria-hidden="true"><el-icon><ArrowRight /></el-icon></span>
               </div>
             </div>
           </ProductCard>
         </el-col>
       </el-row>
-      <el-empty v-if="empty" description="暂无推荐商品" :image-size="96">
+      <el-empty v-if="empty" description="暂无热门商品" :image-size="96">
         <el-button @click="$router.push('/products')">浏览全部商品</el-button>
       </el-empty>
       <div v-if="loadError" class="state-error">
