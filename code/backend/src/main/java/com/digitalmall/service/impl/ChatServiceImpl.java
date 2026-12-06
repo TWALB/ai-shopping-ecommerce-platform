@@ -107,7 +107,8 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public int knowledgeSync(boolean full) {
-        return retrievalService.syncKnowledge(full);
+        // 用户端只关心「同步了几条」，失败明细由管理端 /api/admin/ai/knowledge/sync 回传
+        return retrievalService.syncKnowledge(full).synced();
     }
 
     // ==================== SSE 流式对话 ====================

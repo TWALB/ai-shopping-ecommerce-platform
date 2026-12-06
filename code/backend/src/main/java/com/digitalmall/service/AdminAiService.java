@@ -99,8 +99,22 @@ public class AdminAiService {
     /** 单个 / 全量重建向量：productId 为空则全量 */
     public Map<String, Object> sync(Long productId, boolean full) {
         Map<String, Object> r = new LinkedHashMap<>();
-        int count = productId == null ? retrievalService.syncKnowledge(full) : retrievalService.syncOne(productId);
-        r.put("synced", count);
+        if (productId == null) {
+            ProductRetrievalService.SyncOutcome outcome = retrievalService.syncKnowledge(full);
+            r.put("synced", outcome.synced());
+            r.put("failed", outcome.failed());
+            if (!outcome.ok()) {
+                // 失败原因回传：页面上能看到「为什么是 0 条」，而不是只看到一个 0
+                r.put("firstError", outcome.firstError());
+            }
+        } else {
+            int one = retrievalService.syncOne(productId);
+            r.put("synced", one);
+            r.put("failed", one > 0 ? 0 : 1);
+            if (one == 0) {
+                r.put("firstError", "该商品向量化未成功，确认 Key 与向量模型名可用");
+            }
+        }
         r.put("total", retrievalService.vectorizedIds().size());
         r.put("vectorReady", retrievalService.vectorReady());
         return r;

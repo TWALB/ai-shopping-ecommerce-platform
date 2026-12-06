@@ -53,3 +53,8 @@ llm:
   api-key: ${LLM_API_KEY:your-api-key}
   model: ${LLM_MODEL:doubao-pro-32k}
   embedding-model: ${LLM_EMBEDDING_MODEL:doubao-embedding}
+  # 向量库：TTL 太短会让通路反复“到期失效”，太长又不利于及时淘汰旧向量
+  vector:
+    ttl-days: 30              # 向量键有效期（天），<=0 表示不过期
+    heal-interval-ms: 21600000 # 自愈巡检间隔：补齐缺失向量 + 续期（默认 6 小时）
+    heal-initial-delay-ms: 120000 # 启动后首次巡检延迟，避开启动期 SQL 争用

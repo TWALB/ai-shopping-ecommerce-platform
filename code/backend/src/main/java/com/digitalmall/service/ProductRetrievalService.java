@@ -1,6 +1,7 @@
 package com.digitalmall.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.digitalmall.config.LlmProperties;
 import com.digitalmall.entity.Brand;
 import com.digitalmall.entity.Category;
 import com.digitalmall.entity.Product;
@@ -51,6 +52,7 @@ public class ProductRetrievalService {
     private final ProductAttrMapper productAttrMapper;
     private final StringRedisTemplate redisTemplate;
     private final LlmClient llmClient;
+    private final LlmProperties llmProperties;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /** 按槽位召回商品（Top5） */
@@ -118,8 +120,21 @@ public class ProductRetrievalService {
         return s == null ? "" : s.replaceAll("\\s+", "").toLowerCase();
     }
 
+    /**
+     * 一次重建的结果。
+     *
+     * <p>只回「成功几条」是不够的：失败全被吞成日志，管理端看到的就是一个 0，
+     * 分不清「没建过」「Key 不对」「接口 4xx」还是「模型名写错」。这里把失败条数和
+     * 首个错误一并带回，页面上能直接看到原因。
+     */
+    public record SyncOutcome(int synced, int failed, String firstError) {
+        public boolean ok() {
+            return failed == 0;
+        }
+    }
+
     /** 商品知识库向量化（full=true 全量重建） */
-    public int syncKnowledge(boolean full) {
+    public SyncOutcome syncKnowledge(boolean full) {
         if (!llmClient.available()) {
             throw new IllegalStateException("未配置可用的大模型 api-key，无法执行向量化；当前导购使用本地检索模式");
         }
@@ -131,22 +146,32 @@ public class ProductRetrievalService {
             }
         }
         int synced = 0;
+        int failed = 0;
+        String firstError = null;
         for (Product p : products) {
             try {
                 float[] vec = llmClient.embed(buildProductText(p));
                 if (vec == null) {
+                    failed++;
+                    if (firstError == null) {
+                        firstError = "向量接口未返回结果（确认 Key 与向量模型名可用）";
+                    }
                     continue;
                 }
-                redisTemplate.opsForValue().set(
-                        EMBED_KEY_PREFIX + p.getId(),
-                        objectMapper.writeValueAsString(vec),
-                        7, TimeUnit.DAYS);
+                writeVector(p.getId(), vec);
                 synced++;
             } catch (Exception e) {
+                failed++;
+                if (firstError == null) {
+                    firstError = e.getMessage();
+                }
                 log.warn("商品 {} 向量化失败: {}", p.getId(), e.getMessage());
             }
         }
-        return synced;
+        if (failed > 0) {
+            log.warn("向量重建完成但有失败：成功 {} 条，失败 {} 条，首个错误：{}", synced, failed, firstError);
+        }
+        return new SyncOutcome(synced, failed, firstError);
     }
 
     /** 单个商品向量化（管理端「商品知识库」按条重建） */
@@ -163,14 +188,69 @@ public class ProductRetrievalService {
             if (vec == null) {
                 return 0;
             }
-            redisTemplate.opsForValue().set(
-                    EMBED_KEY_PREFIX + p.getId(),
-                    objectMapper.writeValueAsString(vec),
-                    7, TimeUnit.DAYS);
+            writeVector(p.getId(), vec);
             return 1;
         } catch (Exception e) {
             log.warn("商品 {} 向量化失败: {}", productId, e.getMessage());
             return 0;
+        }
+    }
+
+    /**
+     * 自愈巡检：补齐缺失的商品向量，并把已有向量续期到满额 TTL。
+     *
+     * <p>只补缺不重建：已有向量不动，避免每次巡检都白烧一遍 Embedding 额度。
+     * 这样即使向量键因 TTL 到期或 Redis 重启丢失，最多一个巡检周期就能自己回来，
+     * 不用人工盯着「向量通路未就绪」。
+     *
+     * @return 本次补建的条数（0 表示本来就齐全，只做了续期）
+     */
+    public int ensureVectors() {
+        if (!llmClient.available()) {
+            return 0;
+        }
+        List<Product> products = onSaleProducts();
+        int repaired = 0;
+        for (Product p : products) {
+            String key = EMBED_KEY_PREFIX + p.getId();
+            if (Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
+                renewVector(key);
+                continue;
+            }
+            try {
+                float[] vec = llmClient.embed(buildProductText(p));
+                if (vec == null) {
+                    continue;
+                }
+                writeVector(p.getId(), vec);
+                repaired++;
+            } catch (Exception e) {
+                log.warn("商品 {} 向量补建失败: {}", p.getId(), e.getMessage());
+            }
+        }
+        if (repaired > 0) {
+            log.info("向量自愈：补齐 {} / {} 条商品向量", repaired, products.size());
+        }
+        return repaired;
+    }
+
+    /** 写向量键，TTL 由 llm.vector.ttl-days 控制（<=0 表示不过期） */
+    private void writeVector(Long productId, float[] vec) throws Exception {
+        String key = EMBED_KEY_PREFIX + productId;
+        String payload = objectMapper.writeValueAsString(vec);
+        int ttlDays = llmProperties.getVector().getTtlDays();
+        if (ttlDays > 0) {
+            redisTemplate.opsForValue().set(key, payload, ttlDays, TimeUnit.DAYS);
+        } else {
+            redisTemplate.opsForValue().set(key, payload);
+        }
+    }
+
+    /** 把已有向量键的 TTL 刷新到满额，避免「一直在用、却因为不写就过期」 */
+    private void renewVector(String key) {
+        int ttlDays = llmProperties.getVector().getTtlDays();
+        if (ttlDays > 0) {
+            redisTemplate.expire(key, ttlDays, TimeUnit.DAYS);
         }
     }
 
