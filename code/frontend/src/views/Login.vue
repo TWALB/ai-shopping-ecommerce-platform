@@ -28,10 +28,6 @@
       </el-tabs>
     </el-card>
 
-    <div class="back-home">
-      <el-link :underline="false" @click="$router.push('/home')">先逛逛，返回商城</el-link>
-    </div>
-
     <!-- 找回密码：手机号 + 验证码 -->
     <el-dialog v-model="forgotDialog" title="找回密码" width="430px" @closed="stopCountdown">
       <el-form label-width="100px">
@@ -228,9 +224,6 @@ onUnmounted(() => {
 }
 .title { margin: 0 0 var(--space-2); color: var(--color-gray-950); font-size: 22px; line-height: 30px; font-weight: 700; text-align: center; }
 .submit { width: 100%; }
-.back-home { margin-top: var(--space-4); text-align: center; }
-.back-home :deep(.el-link) { color: rgba(255, 255, 255, 0.82); font-size: var(--fs-caption); }
-.back-home :deep(.el-link:hover) { color: #fff; }
 .forgot-link { margin-top: var(--space-2); text-align: right; }
 .code-row { display: flex; gap: var(--space-2); width: 100%; }
 .code-row .el-button { flex: 0 0 auto; }
