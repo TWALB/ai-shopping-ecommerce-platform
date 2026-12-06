@@ -44,7 +44,7 @@
       </div>
 
       <div v-loading="loading">
-        <div v-if="!chunks.length" class="empty-hint">暂无切片数据</div>
+        <el-empty v-if="!chunks.length" :image-size="96" description="暂无切片数据" />
         <div v-for="(c, i) in chunks" :key="i" class="chunk-card">
           <div class="chunk-type">{{ c.type }} · {{ c.productName }}</div>
           <div class="chunk-body">{{ c.content }}</div>

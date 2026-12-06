@@ -3,10 +3,10 @@
     <el-row :gutter="24">
       <!-- 左：图片区 -->
       <el-col :span="10">
-        <el-image :src="detail.product.mainImage || placeholder" fit="cover" class="main-img" />
+        <el-image :src="detail.product.mainImage || placeholder" fit="contain" class="main-img" />
         <div class="thumb-row">
           <el-image v-for="img in detail.images" :key="img.id" :src="img.imageUrl || placeholder"
-                    fit="cover" class="thumb" />
+                    fit="contain" class="thumb" />
         </div>
       </el-col>
 
@@ -49,8 +49,8 @@
         </div>
 
         <div class="action-row">
-          <el-button type="primary" size="large" @click="addCart">加入购物车</el-button>
-          <el-button type="danger" size="large" @click="buyNow">立即购买</el-button>
+          <el-button size="large" @click="addCart">加入购物车</el-button>
+          <el-button type="primary" size="large" @click="buyNow">立即购买</el-button>
           <el-button size="large" @click="toggleFavorite">
             {{ isFavorite ? '取消收藏' : '收藏' }}
           </el-button>
@@ -77,7 +77,7 @@
         <span class="score">物流均分 {{ detail.commentSummary.avgLogisticsScore?.toFixed(1) }}</span>
       </template>
 
-      <el-empty v-if="!comments.length" description="暂无评价，购买后记得回来评价哦" />
+      <el-empty v-if="!comments.length" description="暂无评价，购买后记得回来评价哦" :image-size="96" />
 
       <div class="comment" v-for="c in comments" :key="c.id">
         <div class="c-head">
@@ -98,7 +98,7 @@
         </div>
       </div>
 
-      <el-pagination v-if="commentTotal > 0" class="pager" background layout="prev, pager, next"
+      <el-pagination v-if="commentTotal > 0" class="pager" background layout="total, prev, pager, next"
                      :total="commentTotal" :page-size="commentPageSize" v-model:current-page="commentPageNum"
                      @current-change="loadComments" />
     </el-card>
@@ -228,37 +228,37 @@ onMounted(load)
 </script>
 
 <style scoped>
-.detail-page { max-width: 1200px; margin: 0 auto; }
-.main-img { width: 100%; height: 380px; border-radius: 10px; }
-.thumb-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-.thumb { width: 72px; height: 72px; border-radius: 8px; }
-.p-title { font-size: 24px; margin-bottom: 8px; }
-.p-brief { color: #64748b; margin-bottom: 12px; }
-.price-box { display: flex; align-items: center; gap: 12px; background: #fff1f2; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
-.price { color: #dc2626; font-size: 26px; font-weight: 800; }
-.origin-price { color: #94a3b8; text-decoration: line-through; }
-.meta-row { display: flex; gap: 20px; color: #64748b; font-size: 13px; margin-bottom: 12px; }
-.shop-box { display: flex; align-items: center; gap: 6px; padding: 10px 0; border-top: 1px dashed #e2e8f0; border-bottom: 1px dashed #e2e8f0; margin-bottom: 12px; }
+.detail-page { max-width: var(--content-max-mall); margin: 0 auto; }
+.main-img { width: 100%; height: 380px; background: linear-gradient(180deg, var(--color-surface), var(--color-product-image-bg-end)); border: 1px solid var(--color-gray-100); border-radius: var(--radius-lg); }
+.thumb-row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.thumb { width: 64px; height: 64px; background: var(--color-surface); border: 1px solid var(--color-gray-200); border-radius: var(--radius-sm); }
+.p-title { margin-bottom: var(--space-2); color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); font-weight: var(--fw-h1); }
+.p-brief { margin-bottom: var(--space-3); color: var(--color-gray-500); line-height: var(--lh-body-lg); }
+.price-box { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-price-bg); border-radius: var(--radius-md); }
+.price { color: var(--color-price); font-size: 26px; font-weight: 800; }
+.origin-price { color: var(--color-gray-400); text-decoration: line-through; }
+.meta-row { display: flex; gap: var(--space-5); margin-bottom: var(--space-3); color: var(--color-gray-500); font-size: var(--fs-caption); }
+.shop-box { display: flex; align-items: center; gap: 6px; margin-bottom: var(--space-3); padding: 10px 0; border-top: 1px dashed var(--color-gray-200); border-bottom: 1px dashed var(--color-gray-200); }
 .shop-name { font-weight: 600; }
 .shop-ask { margin-left: auto; }
-.sku-box { margin-bottom: 12px; }
-.sku-label { font-size: 14px; color: #475569; margin-bottom: 6px; }
-.qty-box { margin-bottom: 16px; }
-.action-row { display: flex; gap: 12px; flex-wrap: wrap; }
-.block { margin-top: 20px; }
-.score { margin-left: 12px; color: #64748b; font-size: 13px; }
-.attr-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.attr-table td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; }
-.attr-name { width: 140px; color: #64748b; background: #f8fafc; }
-.comment { border-bottom: 1px solid #f1f5f9; padding: 12px 0; }
-.c-head { display: flex; align-items: center; gap: 12px; }
+.sku-box { margin-bottom: var(--space-3); }
+.sku-label { margin-bottom: 6px; color: var(--color-gray-600); font-size: var(--fs-body); }
+.qty-box { margin-bottom: var(--space-4); }
+.action-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.block { margin-top: var(--space-5); }
+.score { margin-left: var(--space-3); color: var(--color-gray-500); font-size: var(--fs-caption); }
+.attr-table { width: 100%; border-collapse: collapse; font-size: var(--fs-body); }
+.attr-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-gray-100); }
+.attr-name { width: 140px; color: var(--color-gray-500); background: var(--color-gray-50); }
+.comment { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-gray-100); }
+.c-head { display: flex; align-items: center; gap: var(--space-3); }
 .c-nick { font-weight: 600; }
-.c-label { color: #94a3b8; font-size: 12px; }
-.c-time { margin-left: auto; color: #94a3b8; font-size: 12px; }
-.c-content { color: #475569; margin-top: 6px; line-height: 1.6; }
-.c-imgs { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-.c-img { width: 84px; height: 84px; border-radius: 6px; }
-.c-reply { background: #f8fafc; border-radius: 6px; padding: 8px 12px; margin-top: 8px; color: #2563eb; font-size: 13px; }
-.pager { margin-top: 12px; justify-content: flex-end; }
-.back-btn { margin-top: 20px; }
+.c-label { color: var(--color-gray-400); font-size: var(--fs-mini); }
+.c-time { margin-left: auto; color: var(--color-gray-400); font-size: var(--fs-mini); }
+.c-content { margin-top: 6px; color: var(--color-gray-600); line-height: 1.6; }
+.c-imgs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.c-img { width: 84px; height: 84px; border-radius: var(--radius-sm); }
+.c-reply { margin-top: var(--space-2); padding: var(--space-2) var(--space-3); color: var(--color-primary); background: var(--color-primary-light-9); border-radius: var(--radius-sm); font-size: var(--fs-caption); }
+.pager { margin-top: var(--space-4); justify-content: flex-end; }
+.back-btn { margin-top: var(--space-5); }
 </style>

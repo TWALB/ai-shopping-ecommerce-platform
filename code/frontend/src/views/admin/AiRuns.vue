@@ -62,12 +62,12 @@
         <el-timeline v-if="detail">
           <el-timeline-item v-for="s in detail.steps" :key="s.index" :timestamp="`Step ${s.index}`"
                             placement="top" type="primary">
-            <div style="font-weight: 500; color: #0f172a; margin-bottom: 4px">{{ s.name }}</div>
-            <div style="font-size: 13px; color: #334155; line-height: 1.7">{{ s.summary }}</div>
+            <div class="step-name">{{ s.name }}</div>
+            <div class="step-summary">{{ s.summary }}</div>
             <div class="muted" style="margin-top: 4px">{{ s.detail }}</div>
           </el-timeline-item>
         </el-timeline>
-        <div v-else class="empty-hint">加载中…</div>
+        <el-empty v-else :image-size="96" description="暂无执行步骤" />
       </div>
     </el-drawer>
   </div>
@@ -127,3 +127,8 @@ async function openSteps(row) {
 
 onMounted(load)
 </script>
+
+<style scoped>
+.step-name { margin-bottom: var(--space-1); color: var(--color-gray-950); font-weight: 500; }
+.step-summary { color: var(--color-gray-700); font-size: var(--fs-caption); line-height: 1.7; }
+</style>

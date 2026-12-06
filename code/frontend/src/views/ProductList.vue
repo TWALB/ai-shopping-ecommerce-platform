@@ -1,56 +1,59 @@
 <template>
-  <div>
+  <div class="list-page">
     <!-- 搜索与筛选栏 -->
     <el-card class="filter-card">
-      <el-form inline>
+      <el-form inline class="filter-form">
         <el-form-item>
-          <el-input v-model="query.keyword" placeholder="搜索商品 / 品牌 / 关键词" clearable style="width: 240px" @keyup.enter="search" />
+          <el-input v-model="query.keyword" placeholder="搜索商品 / 品牌 / 关键词" clearable class="keyword-input" @keyup.enter="search" />
         </el-form-item>
         <el-form-item>
-          <el-select v-model="query.categoryId" placeholder="全部分类" clearable style="width: 150px">
+          <el-select v-model="query.categoryId" placeholder="全部分类" clearable class="category-select">
             <el-option v-for="c in categories" :key="c.id" :label="c.categoryName" :value="c.id" />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-select v-model="query.brandId" placeholder="全部品牌" clearable style="width: 140px">
+          <el-select v-model="query.brandId" placeholder="全部品牌" clearable class="brand-select">
             <el-option v-for="b in brands" :key="b.id" :label="b.brandName" :value="b.id" />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-input-number v-model="query.minPrice" :min="0" placeholder="最低价" style="width: 110px" />
-          <span style="margin: 0 6px">-</span>
-          <el-input-number v-model="query.maxPrice" :min="0" placeholder="最高价" style="width: 110px" />
-        </el-form-item>
-        <el-form-item>
-          <el-select v-model="query.sortBy" style="width: 130px" @change="search">
-            <el-option label="综合排序" value="comprehensive" />
-            <el-option label="销量优先" value="sales" />
-            <el-option label="价格从低到高" value="price_asc" />
-            <el-option label="价格从高到低" value="price_desc" />
-          </el-select>
+          <div class="price-filter">
+            <el-input-number v-model="query.minPrice" :min="0" placeholder="最低价" />
+            <span class="price-separator">-</span>
+            <el-input-number v-model="query.maxPrice" :min="0" placeholder="最高价" />
+          </div>
         </el-form-item>
         <el-form-item><el-button type="primary" @click="search">查询</el-button></el-form-item>
+        <el-form-item class="sort-item">
+          <el-radio-group v-model="query.sortBy" class="sort-group" @change="search">
+            <el-radio-button value="comprehensive">综合排序</el-radio-button>
+            <el-radio-button value="sales">销量优先</el-radio-button>
+            <el-radio-button value="price_asc">价格从低到高</el-radio-button>
+            <el-radio-button value="price_desc">价格从高到低</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
       </el-form>
     </el-card>
 
     <!-- 商品网格 -->
     <el-row :gutter="16">
-      <el-col :span="6" v-for="p in products" :key="p.id">
-        <el-card class="product-card" shadow="hover">
-          <el-image :src="p.mainImage || placeholder" fit="cover" class="p-img" />
+      <el-col :xs="12" :sm="8" :md="6" v-for="p in products" :key="p.id">
+        <ProductCard @click="$router.push(`/products/${p.id}`)">
+          <template #media><el-image :src="p.mainImage || placeholder" fit="contain" /></template>
           <div class="p-name">{{ p.productName }}</div>
-          <div class="p-meta">
-            <span class="p-price">¥{{ p.price }}</span>
-            <span class="p-sales">已售{{ p.sales }}</span>
+          <div class="p-subtitle">{{ p.productTitle || p.brief || `已售 ${p.sales} 件` }}</div>
+          <div class="p-bottom">
+            <div class="p-price"><span class="p-currency">¥</span><span class="p-value">{{ p.price }}</span></div>
+            <el-button class="add-btn" type="primary" circle aria-label="查看商品并加购" @click.stop="$router.push(`/products/${p.id}`)">
+              <el-icon><ShoppingCart /></el-icon>
+            </el-button>
           </div>
-          <el-button type="primary" size="small" style="width: 100%; margin-top: 8px"
-                     @click="$router.push(`/products/${p.id}`)">查看详情</el-button>
-        </el-card>
+        </ProductCard>
       </el-col>
     </el-row>
-    <el-empty v-if="!products.length" description="暂无商品（后端商品接口开发完成后展示）" />
+    <el-empty v-if="!products.length" description="没有找到符合条件的商品" :image-size="96" />
 
-    <el-pagination v-if="total > 0" class="pager" background layout="prev, pager, next"
+    <el-pagination v-if="total > 0" class="pager" background layout="total, prev, pager, next"
                    :total="total" :page-size="query.pageSize" v-model:current-page="query.pageNum"
                    @current-change="search" />
   </div>
@@ -98,12 +101,24 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.filter-card { margin-bottom: 16px; }
-.product-card { margin-bottom: 16px; cursor: pointer; }
-.p-img { width: 100%; height: 160px; }
-.p-name { font-weight: 600; margin: 8px 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.p-meta { display: flex; justify-content: space-between; align-items: center; }
-.p-price { color: #dc2626; font-weight: 700; }
-.p-sales { color: #94a3b8; font-size: 12px; }
-.pager { margin-top: 16px; justify-content: center; }
+.list-page { max-width: var(--content-max-mall); margin: 0 auto; }
+.filter-card { margin-bottom: var(--space-4); }
+.filter-card :deep(.el-card__body) { padding: var(--space-4); }
+.filter-form { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.filter-form :deep(.el-form-item) { margin: 0; }
+.keyword-input { width: 240px; }
+.category-select { width: 150px; }
+.brand-select { width: 140px; }
+.price-filter { display: flex; align-items: center; gap: var(--space-2); }
+.price-filter :deep(.el-input-number) { width: 110px; }
+.price-separator { color: var(--color-gray-400); }
+.sort-item { flex-basis: 100%; }
+.sort-item :deep(.el-form-item__content) { justify-content: flex-end; }
+.sort-group { max-width: 100%; overflow-x: auto; }
+.pager { margin-top: var(--space-4); }
+@media (max-width: 767px) {
+  .keyword-input { width: 100%; }
+  .filter-form > :deep(.el-form-item:first-child) { width: 100%; }
+  .sort-item :deep(.el-form-item__content) { justify-content: flex-start; }
+}
 </style>

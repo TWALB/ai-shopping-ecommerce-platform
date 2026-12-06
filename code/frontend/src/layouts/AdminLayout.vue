@@ -2,10 +2,10 @@
   <el-container class="admin-layout">
     <el-aside width="228px" class="aside">
       <div class="logo">
-        <div class="logo-mark">DM</div>
+        <span class="logo-mark"><el-icon><ShoppingBag /></el-icon></span>
         <div class="logo-text">
-          <b>数智商城</b>
-          <span>管理后台</span>
+          <b>数码商城</b>
+          <span>平台管理后台</span>
         </div>
       </div>
 
@@ -36,7 +36,7 @@
         </div>
         <div class="user-area">
           <span class="user-name">{{ userStore.userInfo?.nickname || userStore.userInfo?.username }}</span>
-          <el-button size="small" type="danger" plain @click="logout">退出登录</el-button>
+          <el-button size="small" text @click="logout">退出登录</el-button>
         </div>
       </el-header>
       <el-main class="main">
@@ -103,83 +103,93 @@ async function logout() {
 
 <style scoped>
 .admin-layout { min-height: 100vh; }
+.admin-layout > .el-container { min-width: 0; }
 
 .aside {
-  background: #fff;
-  border-right: 1px solid #e8ecf2;
+  position: sticky;
+  top: 0;
   display: flex;
+  flex: 0 0 var(--aside-w-platform);
   flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--color-nav-bg);
+  border-right: 1px solid var(--color-nav-divider);
 }
 
 .logo {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 18px;
-  border-bottom: 1px solid #f1f5f9;
+  padding: var(--space-4) 18px;
+  border-bottom: 1px solid var(--color-nav-divider);
 }
 .logo-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: #2563eb;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  letter-spacing: 0.5px;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  color: var(--color-nav-text-active);
+  background: var(--color-primary);
+  border-radius: var(--radius-md);
+  font-size: 16px;
 }
 .logo-text { display: flex; flex-direction: column; line-height: 1.25; }
-.logo-text b { font-size: 14px; color: #0f172a; font-weight: 600; }
-.logo-text span { font-size: 11px; color: #94a3b8; }
+.logo-text b { color: var(--color-nav-text-active); font-size: 18px; font-weight: 700; }
+.logo-text span { color: var(--color-nav-text-muted); font-size: 11px; }
 
-.menu-scroll { flex: 1; }
-.menu { border-right: none; padding: 6px 8px 20px; }
-
+.menu-scroll { flex: 1; min-height: 0; }
+.menu { padding: 6px var(--space-2) var(--space-5); border-right: 0; background: transparent; }
+.menu :deep(.el-sub-menu + .el-sub-menu) { margin-top: var(--space-2); }
 .menu :deep(.el-sub-menu__title) {
-  height: 42px;
-  line-height: 42px;
-  font-size: 13px;
-  color: #0f172a;
-  font-weight: 500;
-  border-radius: 8px;
-}
-.menu :deep(.el-sub-menu__title:hover) { background: #f8fafc; }
-.menu :deep(.el-sub-menu .el-menu-item) {
   height: 40px;
   line-height: 40px;
-  min-width: 0;
-  font-size: 13px;
-  color: #475569;
-  border-radius: 8px;
-  padding-left: 46px !important;
-}
-.menu :deep(.el-menu-item .el-icon) { font-size: 15px; margin-right: 8px; }
-.menu :deep(.el-menu-item:hover) { background: #f8fafc; color: #0f172a; }
-.menu :deep(.el-menu-item.is-active) {
-  background: #eef4ff;
-  color: #2563eb;
+  color: var(--color-nav-text);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-caption);
   font-weight: 500;
-  box-shadow: inset 2px 0 0 #2563eb;
 }
-.menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) { color: #2563eb; }
+.menu :deep(.el-sub-menu__title:hover) { color: var(--color-nav-text-active); background: var(--color-nav-item-hover-bg); }
+.menu :deep(.el-sub-menu .el-menu-item) {
+  height: 40px;
+  min-width: 0;
+  padding-left: 46px !important;
+  color: var(--color-nav-text);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-caption);
+  line-height: 40px;
+}
+.menu :deep(.el-menu-item .el-icon) { margin-right: var(--space-2); font-size: 15px; }
+.menu :deep(.el-menu-item:hover) { color: var(--color-nav-text-active); background: var(--color-nav-item-hover-bg); }
+.menu :deep(.el-menu-item.is-active) {
+  color: var(--color-nav-text-active);
+  background: var(--color-nav-item-active-bg);
+  box-shadow: none;
+  font-weight: 500;
+}
+.menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) { color: var(--color-nav-text-active); }
 
 .header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
   display: flex;
+  flex: 0 0 var(--header-h-console);
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 1px solid #e8ecf2;
-  height: 56px;
+  height: var(--header-h-console);
+  padding: 0 var(--space-6);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-gray-200);
 }
-.crumb { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-.crumb .root { color: #94a3b8; }
-.crumb .sep { font-size: 11px; color: #cbd5e1; }
-.crumb .cur { color: #0f172a; font-weight: 500; }
+.crumb { display: flex; align-items: center; gap: 6px; font-size: var(--fs-caption); }
+.crumb .root { color: var(--color-gray-400); }
+.crumb .sep { color: var(--color-gray-300); font-size: 11px; }
+.crumb .cur { color: var(--color-gray-950); font-weight: 500; }
 
-.user-area { display: flex; align-items: center; gap: 12px; }
-.user-name { color: #475569; font-size: 13px; }
-.main { background: #f6f8fb; padding: 16px; }
+.user-area { display: flex; align-items: center; gap: var(--space-3); }
+.user-name { color: var(--color-gray-600); font-size: var(--fs-caption); }
+.main { padding: var(--space-5) var(--space-6); background: var(--color-page-bg); }
 </style>

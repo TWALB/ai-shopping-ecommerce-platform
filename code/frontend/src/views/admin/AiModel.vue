@@ -85,9 +85,7 @@
     </el-card>
 
     <el-card v-if="!hasResult && !testing" shadow="never">
-      <div class="empty-tip">
-        改完参数点「测试连接」：会真实发一次对话和一次向量化，分别报告耗时与维度。存量向量维度与探针维度不一致时会直接提示需要重建。
-      </div>
+      <el-empty :image-size="96" description="修改参数后可检查连接状态，查看对话与向量接口的耗时和维度" />
     </el-card>
 
     <el-card v-if="hasResult || testing" shadow="never" v-loading="testing" element-loading-text="正在调用模型…">
@@ -226,24 +224,20 @@ onMounted(load)
 </script>
 
 <style scoped>
-.stat-box .value.sm { font-size: 16px; word-break: break-all; }
-.stat-box .hint {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  overflow: hidden; word-break: break-all;
-}
-.ok { color: #16a34a; }
-.bad { color: #dc2626; }
-.warn { color: #d97706; }
-.form-card { border-radius: 10px; }
-.tip { font-size: 12px; color: #94a3b8; line-height: 1.6; margin-top: 4px; }
-.tip.inline { margin: 0 0 0 12px; }
-.temp { margin-left: 14px; font-size: 13px; color: #0f172a; font-weight: 500; }
-.empty-tip { font-size: 12px; color: #94a3b8; line-height: 1.8; }
-.res-head { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.res-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.res-item { border: 1px solid #eef2f7; border-radius: 8px; padding: 12px 14px; }
-.res-label { font-size: 12px; color: #64748b; }
-.res-val { display: flex; align-items: baseline; gap: 10px; font-size: 15px; font-weight: 500; margin-top: 6px; color: #0f172a; }
-.res-sub { font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.6; word-break: break-all; }
-.mt { margin-top: 12px; }
+.stat-box .value.sm { font-size: var(--fs-sub); word-break: break-all; }
+.stat-box .hint { display: -webkit-box; overflow: hidden; word-break: break-all; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ok { color: var(--color-success); }
+.bad { color: var(--color-danger); }
+.warn { color: var(--color-warning); }
+.form-card { border-radius: var(--radius-lg); }
+.tip { margin-top: var(--space-1); color: var(--color-gray-400); font-size: var(--fs-mini); line-height: 1.6; }
+.tip.inline { margin: 0 0 0 var(--space-3); }
+.temp { margin-left: var(--space-4); color: var(--color-gray-950); font-size: var(--fs-caption); font-weight: 500; }
+.res-head { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-body); }
+.res-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.res-item { padding: var(--space-3) var(--space-4); border: 1px solid var(--color-gray-200); border-radius: var(--radius-md); }
+.res-label { color: var(--color-gray-500); font-size: var(--fs-mini); }
+.res-val { display: flex; align-items: baseline; gap: var(--space-3); margin-top: var(--space-2); color: var(--color-gray-950); font-size: var(--fs-body-lg); font-weight: 500; }
+.res-sub { margin-top: var(--space-2); color: var(--color-gray-400); font-size: var(--fs-mini); line-height: 1.6; word-break: break-all; }
+.mt { margin-top: var(--space-3); }
 </style>

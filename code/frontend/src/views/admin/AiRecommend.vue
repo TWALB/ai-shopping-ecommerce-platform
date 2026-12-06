@@ -51,7 +51,7 @@
           <template #default="{ row }">
             <div style="display: flex; align-items: center; gap: 8px">
               <el-progress :percentage="share(row.recommendCount)" :stroke-width="10" :show-text="false"
-                           color="#2563eb" style="flex: 1" />
+                           color="var(--color-primary)" style="flex: 1" />
               <span class="mono">{{ row.recommendCount }} 次</span>
             </div>
           </template>
@@ -64,8 +64,8 @@
             <span class="muted">{{ hint(row) }}</span>
           </template>
         </el-table-column>
+        <template #empty><el-empty :image-size="96" description="统计周期内暂无推荐记录" /></template>
       </el-table>
-      <div v-if="!rows.length && !loading" class="empty-hint">统计周期内还没有推荐记录</div>
     </el-card>
   </div>
 </template>

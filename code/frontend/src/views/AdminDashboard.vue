@@ -3,30 +3,41 @@
     <el-card>
       <!-- 数据总览 -->
       <div v-show="activeTab === 'stats'">
-          <el-row :gutter="16">
-            <el-col :span="6" v-for="s in overviewCards" :key="s.label">
-              <el-card class="stat-card">
-                <el-statistic :title="s.label" :value="s.value" :precision="s.precision || 0" />
-              </el-card>
-            </el-col>
-          </el-row>
-          <el-card class="block">
-            <template #header>
-              <div class="trend-head">
-                <b>交易趋势</b>
-                <el-radio-group v-model="trendDays" size="small" @change="loadTrend">
-                  <el-radio-button :value="7">近7日</el-radio-button>
-                  <el-radio-button :value="30">近30日</el-radio-button>
-                </el-radio-group>
-              </div>
-            </template>
-            <div ref="trendChartRef" class="trend-chart" />
-          </el-card>
+        <div class="page-header">
+          <h1>数据总览</h1>
+          <p>查看平台核心数据与交易趋势</p>
         </div>
+        <el-row :gutter="12">
+          <el-col :xs="12" :sm="12" :md="12" :lg="6" v-for="s in overviewCards" :key="s.label">
+            <StatCard
+              :label="s.label"
+              :value="s.value"
+              :precision="s.precision || 0"
+              :icon="s.label.includes('用户') ? 'User' : s.label.includes('商家') ? 'Shop' : s.label.includes('商品') ? 'Goods' : s.label.includes('交易额') ? 'Money' : 'Document'"
+            />
+          </el-col>
+        </el-row>
+        <el-card class="block">
+          <template #header>
+            <div class="trend-head">
+              <b>交易趋势</b>
+              <el-radio-group v-model="trendDays" size="small" @change="loadTrend">
+                <el-radio-button :value="7">近7日</el-radio-button>
+                <el-radio-button :value="30">近30日</el-radio-button>
+              </el-radio-group>
+            </div>
+          </template>
+          <div ref="trendChartRef" class="trend-chart" />
+        </el-card>
+      </div>
 
         <!-- 用户管理 -->
         <div v-show="activeTab === 'users'">
-          <div class="tool-row">
+          <div class="page-header">
+            <h1>用户管理</h1>
+            <p>管理平台账号、角色与使用状态</p>
+          </div>
+          <FilterBar>
             <el-input v-model="userKeyword" placeholder="账号/昵称/手机号" clearable style="width: 200px" @keyup.enter="searchUsers" @clear="searchUsers" />
             <el-select v-model="userRole" placeholder="角色" clearable style="width: 130px" @change="searchUsers">
               <el-option :value="0" label="普通用户" />
@@ -38,22 +49,22 @@
               <el-option :value="0" label="禁用" />
             </el-select>
             <el-button type="primary" @click="searchUsers">搜索</el-button>
-          </div>
-          <el-table :data="users" v-loading="userLoading" stripe>
+          </FilterBar>
+          <el-table :data="users" v-loading="userLoading">
             <el-table-column prop="id" label="ID" width="60" />
             <el-table-column prop="username" label="账号" width="120" />
             <el-table-column prop="nickname" label="昵称" width="120" />
             <el-table-column prop="phone" label="手机" width="130" />
             <el-table-column label="角色" width="90">
               <template #default="{ row }">
-                <el-tag :type="row.role === 2 ? 'danger' : row.role === 1 ? 'warning' : 'info'">
+                <StatusTag :type="row.role === 2 ? 'primary' : row.role === 1 ? 'warning' : 'info'">
                   {{ roleText(row.role) }}
-                </el-tag>
+                </StatusTag>
               </template>
             </el-table-column>
             <el-table-column label="状态" width="80">
               <template #default="{ row }">
-                <el-tag :type="row.status === 1 ? 'success' : 'danger'">{{ row.status === 1 ? '正常' : '禁用' }}</el-tag>
+                <StatusTag :type="row.status === 1 ? 'success' : 'danger'">{{ row.status === 1 ? '正常' : '禁用' }}</StatusTag>
               </template>
             </el-table-column>
             <el-table-column prop="shopName" label="店铺" min-width="120">
@@ -64,10 +75,10 @@
             </el-table-column>
             <el-table-column label="操作" width="180" fixed="right">
               <template #default="{ row }">
-                <el-button v-if="row.status === 1" size="small" type="danger" @click="toggleUser(row, 0)">禁用</el-button>
-                <el-button v-else size="small" type="success" @click="toggleUser(row, 1)">启用</el-button>
+                <el-button v-if="row.status === 1" size="small" link type="danger" @click="toggleUser(row, 0)">禁用</el-button>
+                <el-button v-else size="small" link type="primary" @click="toggleUser(row, 1)">启用</el-button>
                 <el-dropdown @command="(role) => changeRole(row, role)">
-                  <el-button size="small">改角色<el-icon><ArrowDown /></el-icon></el-button>
+                  <el-button size="small" link>改角色<el-icon><ArrowDown /></el-icon></el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item command="0">设为普通用户</el-dropdown-item>
@@ -85,14 +96,18 @@
 
         <!-- 入驻审核 -->
         <div v-show="activeTab === 'applies'">
-          <div class="tool-row">
+          <div class="page-header">
+            <h1>商家入驻审核</h1>
+            <p>核对入驻信息并处理审核申请</p>
+          </div>
+          <FilterBar>
             <el-select v-model="applyStatus" placeholder="审核状态" clearable style="width: 150px" @change="searchApplies">
               <el-option :value="0" label="待审核" />
               <el-option :value="1" label="已通过" />
               <el-option :value="2" label="已拒绝" />
             </el-select>
-          </div>
-          <el-table :data="applies" v-loading="applyLoading" stripe>
+          </FilterBar>
+          <el-table :data="applies" v-loading="applyLoading">
             <el-table-column prop="id" label="ID" width="60" />
             <el-table-column label="申请人" min-width="120">
               <template #default="{ row }">{{ row.nickname || row.username }}（{{ row.username }}）</template>
@@ -103,9 +118,9 @@
             <el-table-column prop="shopIntro" label="简介" min-width="140" show-overflow-tooltip />
             <el-table-column label="状态" width="90">
               <template #default="{ row }">
-                <el-tag :type="row.status === 0 ? 'warning' : row.status === 1 ? 'success' : 'danger'">
+                <StatusTag :type="row.status === 0 ? 'warning' : row.status === 1 ? 'success' : 'danger'">
                   {{ applyStatusText(row.status) }}
-                </el-tag>
+                </StatusTag>
               </template>
             </el-table-column>
             <el-table-column label="申请时间" width="160">
@@ -114,8 +129,8 @@
             <el-table-column label="操作" width="160" fixed="right">
               <template #default="{ row }">
                 <template v-if="row.status === 0">
-                  <el-button size="small" type="success" @click="audit(row, true)">通过</el-button>
-                  <el-button size="small" type="danger" @click="audit(row, false)">拒绝</el-button>
+                  <el-button size="small" link type="primary" @click="audit(row, true)">通过</el-button>
+                  <el-button size="small" link type="danger" @click="audit(row, false)">拒绝</el-button>
                 </template>
                 <span v-else class="empty-text">{{ row.rejectReason || '—' }}</span>
               </template>
@@ -127,7 +142,11 @@
 
         <!-- 商品管理 -->
         <div v-show="activeTab === 'products'">
-          <div class="tool-row">
+          <div class="page-header">
+            <h1>商品审核</h1>
+            <p>审核商品信息并管理上下架状态</p>
+          </div>
+          <FilterBar>
             <el-radio-group v-model="productStatus" @change="searchProducts">
               <el-radio-button :value="''">全部</el-radio-button>
               <el-radio-button :value="0">草稿</el-radio-button>
@@ -137,8 +156,8 @@
             <el-button type="primary" plain :loading="syncing" class="right-btn" @click="handleSyncKnowledge">
               重建导购知识库
             </el-button>
-          </div>
-          <el-table :data="products" v-loading="productLoading" stripe>
+          </FilterBar>
+          <el-table :data="products" v-loading="productLoading">
             <el-table-column label="商品" min-width="220">
               <template #default="{ row }">
                 <div class="prod-cell">
@@ -155,15 +174,15 @@
             <el-table-column prop="sales" label="销量" width="80" />
             <el-table-column label="状态" width="90">
               <template #default="{ row }">
-                <el-tag :type="row.status === 1 ? 'success' : row.status === 0 ? 'info' : 'warning'">
+                <StatusTag :type="row.status === 1 ? 'success' : row.status === 0 ? 'info' : 'warning'">
                   {{ productStatusText(row.status) }}
-                </el-tag>
+                </StatusTag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="140" fixed="right">
               <template #default="{ row }">
-                <el-button v-if="row.status !== 1" size="small" type="success" @click="toggleProduct(row, 1)">上架</el-button>
-                <el-button v-if="row.status === 1" size="small" type="warning" @click="toggleProduct(row, 2)">下架</el-button>
+                <el-button v-if="row.status !== 1" size="small" link type="primary" @click="toggleProduct(row, 1)">上架</el-button>
+                <el-button v-if="row.status === 1" size="small" link type="warning" @click="toggleProduct(row, 2)">下架</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -173,14 +192,18 @@
 
         <!-- 订单管理 -->
         <div v-show="activeTab === 'orders'">
-          <div class="tool-row">
+          <div class="page-header">
+            <h1>订单监控</h1>
+            <p>查看平台订单状态与金额</p>
+          </div>
+          <FilterBar>
             <el-input v-model="orderNo" placeholder="订单号精确查询" clearable style="width: 220px" @keyup.enter="searchOrders" @clear="searchOrders" />
             <el-select v-model="orderStatus" placeholder="订单状态" clearable style="width: 130px" @change="searchOrders">
               <el-option v-for="(t, v) in orderStatusMap" :key="v" :value="Number(v)" :label="t" />
             </el-select>
             <el-button type="primary" @click="searchOrders">搜索</el-button>
-          </div>
-          <el-table :data="orders" v-loading="orderLoading" stripe>
+          </FilterBar>
+          <el-table :data="orders" v-loading="orderLoading">
             <el-table-column prop="orderNo" label="订单号" width="200" />
             <el-table-column prop="shopName" label="店铺" width="140" />
             <el-table-column prop="itemCount" label="件数" width="70" />
@@ -189,7 +212,7 @@
             </el-table-column>
             <el-table-column label="状态" width="90">
               <template #default="{ row }">
-                <el-tag :type="orderStatusTag(row.status)">{{ orderStatusText(row.status) }}</el-tag>
+                <StatusTag :status="row.status">{{ orderStatusText(row.status) }}</StatusTag>
               </template>
             </el-table-column>
             <el-table-column label="下单时间" width="170">
@@ -202,7 +225,11 @@
 
         <!-- 售后管理 -->
         <div v-show="activeTab === 'aftersales'">
-          <div class="tool-row">
+          <div class="page-header">
+            <h1>售后仲裁</h1>
+            <p>处理售后争议与退款仲裁</p>
+          </div>
+          <FilterBar>
             <el-select v-model="afterSaleStatus" placeholder="售后状态" clearable style="width: 160px" @change="searchAfterSales">
               <el-option :value="0" label="待商家处理" />
               <el-option :value="1" label="商家同意" />
@@ -211,8 +238,8 @@
               <el-option :value="4" label="已完成" />
               <el-option :value="5" label="已撤销" />
             </el-select>
-          </div>
-          <el-table :data="aftersales" v-loading="afterSaleLoading" stripe>
+          </FilterBar>
+          <el-table :data="aftersales" v-loading="afterSaleLoading">
             <el-table-column label="售后单" min-width="145">
               <template #default="{ row }">
                 <div class="mono-text">{{ row.afterSaleNo }}</div>
@@ -229,14 +256,14 @@
             </el-table-column>
             <el-table-column label="状态" width="92">
               <template #default="{ row }">
-                <el-tag :type="afterSaleStatusTag(row.status)" size="small">{{ afterSaleStatusText(row.status) }}</el-tag>
+                <StatusTag :type="afterSaleStatusTag(row.status)" size="small">{{ afterSaleStatusText(row.status) }}</StatusTag>
               </template>
             </el-table-column>
             <el-table-column prop="reason" label="原因" min-width="60" show-overflow-tooltip />
             <el-table-column label="操作" width="105" fixed="right">
               <template #default="{ row }">
-                <el-button v-if="row.status === 2" size="small" type="warning" @click="platformIntervene(row, 3)">介入处理</el-button>
-                <el-button v-if="row.status === 3" size="small" type="success" @click="platformIntervene(row, 4)">完成退款</el-button>
+                <el-button v-if="row.status === 2" size="small" link type="warning" @click="platformIntervene(row, 3)">介入处理</el-button>
+                <el-button v-if="row.status === 3" size="small" link type="primary" @click="platformIntervene(row, 4)">完成退款</el-button>
                 <span v-if="row.status !== 2 && row.status !== 3" class="empty-text">—</span>
               </template>
             </el-table-column>
@@ -247,32 +274,37 @@
 
         <!-- 公告管理 -->
         <div v-show="activeTab === 'notices'">
-          <div class="tool-row">
-            <el-button type="primary" @click="openNoticeDialog">+ 发布公告</el-button>
+          <div class="page-header">
+            <h1>公告管理</h1>
+            <p>发布和维护平台公告内容</p>
           </div>
-          <el-table :data="notices" v-loading="noticeLoading" stripe>
-            <el-table-column prop="id" label="ID" width="60" />
-            <el-table-column prop="title" label="标题" min-width="180" show-overflow-tooltip />
-            <el-table-column label="类型" width="100">
-              <template #default="{ row }">{{ noticeTypeText(row.type) }}</template>
-            </el-table-column>
-            <el-table-column label="发布时间" width="170">
-              <template #default="{ row }">{{ row.publishTime?.replace('T', ' ') }}</template>
-            </el-table-column>
-            <el-table-column prop="publisherName" label="发布人" width="110" />
-            <el-table-column label="操作" width="80" fixed="right">
-              <template #default="{ row }">
-                <el-button size="small" type="danger" @click="removeNotice(row)">删除</el-button>
-              </template>
-            </el-table-column>
-          </el-table>
+          <FilterBar>
+            <el-button type="primary" @click="openNoticeDialog">+ 发布公告</el-button>
+          </FilterBar>
+          <div class="notice-list" v-loading="noticeLoading">
+            <el-card v-for="row in notices" :key="row.id" class="notice-card" shadow="never">
+              <div class="notice-card__head">
+                <div>
+                  <div class="notice-card__title">{{ row.title }}</div>
+                  <div class="notice-card__meta">{{ noticeTypeText(row.type) }} · {{ row.publisherName }} · {{ row.publishTime?.replace('T', ' ') }}</div>
+                </div>
+                <el-button size="small" link type="danger" @click="removeNotice(row)">删除</el-button>
+              </div>
+              <div class="notice-card__content">{{ row.content }}</div>
+            </el-card>
+            <el-empty v-if="!notices.length" :image-size="72" description="暂无公告" />
+          </div>
           <el-pagination v-if="noticeTotal > 0" class="pager" background layout="prev, pager, next, total"
                          :total="noticeTotal" :page-size="pageSize" v-model:current-page="noticePageNum" @current-change="loadNotices" />
         </div>
 
         <!-- 评价审核（评价模块） -->
         <div v-show="activeTab === 'comments'">
-          <div class="filter-row">
+          <div class="page-header">
+            <h1>评价审核</h1>
+            <p>审核评价内容与展示状态</p>
+          </div>
+          <FilterBar>
             <el-select v-model="statusFilter" placeholder="审核状态" clearable style="width: 160px" @change="loadComments">
               <el-option label="待审核" :value="0" />
               <el-option label="已展示" :value="1" />
@@ -281,9 +313,9 @@
             <el-input v-model="keyword" placeholder="按商品名搜索" clearable style="width: 220px"
                       @keyup.enter="onSearch" @clear="onSearch" />
             <el-button type="primary" @click="onSearch">搜索</el-button>
-          </div>
+          </FilterBar>
 
-          <el-table :data="comments" v-loading="commentLoading" stripe>
+          <el-table :data="comments" v-loading="commentLoading">
             <el-table-column prop="id" label="ID" width="70" />
             <el-table-column prop="productName" label="商品" min-width="150" show-overflow-tooltip />
             <el-table-column prop="nickname" label="评价人" width="110" />
@@ -299,14 +331,14 @@
             </el-table-column>
             <el-table-column label="状态" width="100">
               <template #default="{ row }">
-                <el-tag :type="statusTagType(row.status)">{{ statusText(row.status) }}</el-tag>
+                <StatusTag :type="statusTagType(row.status)">{{ statusText(row.status) }}</StatusTag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="200" fixed="right">
               <template #default="{ row }">
-                <el-button v-if="row.status === 0" type="success" size="small" @click="handleAuditComment(row, 1)">通过展示</el-button>
-                <el-button v-if="row.status !== 2" type="danger" size="small" @click="handleAuditComment(row, 2)">违规删除</el-button>
-                <el-tag v-if="row.status === 2" type="info" size="small">已删除</el-tag>
+                <el-button v-if="row.status === 0" link type="primary" size="small" @click="handleAuditComment(row, 1)">通过展示</el-button>
+                <el-button v-if="row.status !== 2" link type="danger" size="small" @click="handleAuditComment(row, 2)">违规删除</el-button>
+                <StatusTag v-if="row.status === 2" type="info" size="small">已删除</StatusTag>
               </template>
             </el-table-column>
           </el-table>
@@ -318,12 +350,16 @@
 
         <!-- 操作日志 -->
         <div v-show="activeTab === 'logs'">
-          <div class="tool-row">
+          <div class="page-header">
+            <h1>操作日志</h1>
+            <p>查询后台关键操作记录</p>
+          </div>
+          <FilterBar>
             <el-input v-model="logUsername" placeholder="操作人" clearable style="width: 150px" @keyup.enter="searchLogs" @clear="searchLogs" />
             <el-input v-model="logModule" placeholder="模块（如 用户/审核/商品）" clearable style="width: 180px" @keyup.enter="searchLogs" @clear="searchLogs" />
             <el-button type="primary" @click="searchLogs">搜索</el-button>
-          </div>
-          <el-table :data="logs" v-loading="logLoading" stripe>
+          </FilterBar>
+          <el-table :data="logs" v-loading="logLoading">
             <el-table-column prop="id" label="ID" width="70" />
             <el-table-column prop="username" label="操作人" width="120" />
             <el-table-column prop="module" label="模块" width="90" />
@@ -343,7 +379,7 @@
       <el-input v-model="rejectReason" type="textarea" :rows="3" placeholder="请填写拒绝原因" maxlength="200" />
       <template #footer>
         <el-button @click="rejectDialog = false">取消</el-button>
-        <el-button type="danger" :loading="auditing" @click="doReject">确认拒绝</el-button>
+        <el-button type="primary" :loading="auditing" @click="doReject">确认拒绝</el-button>
       </template>
     </el-dialog>
 
@@ -417,18 +453,49 @@ async function loadTrend() {
   if (!chart) {
     chart = echarts.init(trendChartRef.value)
   }
+  const rootStyle = getComputedStyle(document.documentElement)
+  const token = (name) => rootStyle.getPropertyValue(name).trim()
+  const primary = token('--color-primary')
+  const accent = token('--color-accent-cyan')
   chart.setOption({
-    tooltip: { trigger: 'axis' },
-    legend: { data: ['订单数', '交易额'] },
-    grid: { left: 60, right: 60, top: 40, bottom: 30 },
-    xAxis: { type: 'category', data: list.map((p) => p.date) },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: 'color-mix(in srgb, var(--color-surface) 90%, transparent)',
+      borderColor: token('--color-gray-200'),
+      textStyle: { color: token('--color-gray-700') },
+      extraCssText: 'box-shadow: var(--shadow-card); backdrop-filter: blur(8px);',
+      axisPointer: { lineStyle: { color: token('--color-gray-200') } }
+    },
+    legend: { data: ['订单数', '交易额'], right: 0, top: 'middle', orient: 'vertical', itemWidth: 8, itemHeight: 8, textStyle: { fontSize: 12, color: token('--color-gray-500') } },
+    grid: { left: 60, right: 80, top: 30, bottom: 30 },
+    xAxis: {
+      type: 'category',
+      data: list.map((p) => p.date),
+      axisLine: { lineStyle: { color: token('--color-gray-200') } },
+      axisLabel: { color: token('--color-gray-400'), fontSize: 11 }
+    },
     yAxis: [
-      { type: 'value', name: '订单数', minInterval: 1 },
-      { type: 'value', name: '交易额(¥)' }
+      { type: 'value', name: '订单数', minInterval: 1,
+        axisLine: { show: true, lineStyle: { color: token('--color-gray-200') } },
+        splitLine: { lineStyle: { color: token('--color-gray-100'), type: 'dashed' } },
+        axisLabel: { color: token('--color-gray-400'), fontSize: 11 } },
+      { type: 'value', name: '交易额(¥)',
+        axisLine: { show: true, lineStyle: { color: token('--color-gray-200') } },
+        splitLine: { show: false },
+        axisLabel: { color: token('--color-gray-400'), fontSize: 11 } }
     ],
     series: [
-      { name: '订单数', type: 'line', smooth: true, data: list.map((p) => p.orderCount) },
-      { name: '交易额', type: 'line', smooth: true, yAxisIndex: 1, data: list.map((p) => p.amount) }
+      { name: '订单数', type: 'line', smooth: true, symbolSize: 6, data: list.map((p) => p.orderCount),
+        lineStyle: { width: 2, color: primary }, itemStyle: { color: primary },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: primary },
+            { offset: 1, color: 'transparent' }
+          ]),
+          opacity: 0.18
+        } },
+      { name: '交易额', type: 'line', smooth: true, symbolSize: 6, yAxisIndex: 1, data: list.map((p) => p.amount),
+        lineStyle: { type: 'dashed', width: 2, color: accent }, itemStyle: { color: accent } }
     ]
   })
 }
@@ -805,18 +872,24 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.admin-page { max-width: 1180px; margin: 0 auto; }
-.stat-card { text-align: center; margin-bottom: 8px; }
-.block { margin-top: 16px; }
-.trend-head { display: flex; align-items: center; justify-content: space-between; }
+.admin-page { width: 100%; }
+.page-header { margin-bottom: var(--space-5); }
+.page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-title); line-height: var(--lh-title); font-weight: 600; }
+.page-header p { margin: var(--space-2) 0 0; color: var(--color-gray-500); font-size: var(--fs-body); line-height: 1.5; }
+.block { margin-top: var(--space-4); }
+.trend-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .trend-chart { height: 320px; }
-.tool-row { display: flex; gap: 12px; margin-bottom: 14px; align-items: center; }
 .right-btn { margin-left: auto; }
-.filter-row { display: flex; gap: 12px; margin-bottom: 14px; }
-.prod-cell { display: flex; align-items: center; gap: 10px; }
-.prod-img { width: 52px; height: 52px; border-radius: 6px; }
-.rate-cell { display: inline-block; margin-right: 8px; color: #475569; font-size: 13px; }
-.pager { margin-top: 16px; justify-content: flex-end; }
-.empty-text { color: #94a3b8; font-size: 13px; }
-.mono-text { font-family: Consolas, Menlo, monospace; font-size: 12px; }
+.prod-cell { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.prod-img { width: 52px; height: 52px; flex: none; border-radius: var(--radius-md); }
+.notice-list { display: grid; gap: var(--space-3); min-height: 120px; }
+.notice-card :deep(.el-card__body) { padding: var(--space-4); }
+.notice-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.notice-card__title { color: var(--color-gray-950); font-size: var(--fs-sub); font-weight: 600; line-height: var(--lh-sub); }
+.notice-card__meta { margin-top: var(--space-1); color: var(--color-gray-400); font-size: var(--fs-mini); }
+.notice-card__content { margin-top: var(--space-3); color: var(--color-gray-700); font-size: var(--fs-body); line-height: 1.7; white-space: pre-wrap; }
+.rate-cell { display: inline-block; margin-right: var(--space-2); color: var(--color-gray-600); font-size: var(--fs-mini); }
+.pager { margin-top: var(--space-4); justify-content: flex-end; }
+.empty-text { color: var(--color-gray-400); font-size: var(--fs-mini); }
+.mono-text { font-family: Consolas, Menlo, monospace; font-size: var(--fs-mini); }
 </style>

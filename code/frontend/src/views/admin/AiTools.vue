@@ -93,6 +93,7 @@
                        @click="remove(row)">删除</el-button>
           </template>
         </el-table-column>
+        <template #empty><el-empty :image-size="96" description="暂无工具数据" /></template>
       </el-table>
     </el-card>
 
@@ -265,14 +266,25 @@ onMounted(load)
 </script>
 
 <style scoped>
-.mono.strong { color: #0f172a; font-weight: 500; }
+.mono.strong { color: var(--color-gray-950); font-weight: 500; }
 .desc-cell {
-  font-size: 12px; color: #64748b; line-height: 1.6;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-gray-500);
+  font-size: var(--fs-mini);
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
-.tip { font-size: 12px; color: #94a3b8; line-height: 1.6; margin-top: 4px; }
+.tip { margin-top: var(--space-1); color: var(--color-gray-400); font-size: var(--fs-mini); line-height: 1.6; }
 .block {
-  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-  padding: 12px; white-space: pre-wrap; line-height: 1.7; max-height: 460px; overflow: auto;
+  max-height: 460px;
+  padding: var(--space-3);
+  overflow: auto;
+  background: var(--color-gray-50);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  line-height: 1.7;
+  white-space: pre-wrap;
 }
 </style>

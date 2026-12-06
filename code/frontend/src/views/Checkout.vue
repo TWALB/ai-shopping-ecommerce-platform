@@ -1,6 +1,9 @@
 <template>
   <div class="checkout-page">
-    <!-- 收货地址 -->
+    <div class="page-header">
+      <h1>确认订单</h1>
+      <p>请核对收货地址与商品信息</p>
+    </div>
     <el-card class="block">
       <template #header><b>收货地址</b></template>
       <div class="addr-grid">
@@ -9,7 +12,7 @@
              @click="selectedAddrId = a.id">
           <div class="addr-line1">
             <b>{{ a.receiverName }}</b>
-            <el-tag v-if="a.isDefault === 1" size="small" type="danger">默认</el-tag>
+            <el-tag v-if="a.isDefault === 1" size="small" type="primary">默认</el-tag>
           </div>
           <div class="addr-line2">{{ a.receiverPhone }}</div>
           <div class="addr-line3">{{ a.province }}{{ a.city }}{{ a.district }}{{ a.detailAddress }}</div>
@@ -22,11 +25,10 @@
       </div>
     </el-card>
 
-    <!-- 商品清单 -->
     <el-card class="block">
       <template #header><b>商品清单（{{ lines.length }} 件）</b></template>
       <div class="line" v-for="(l, idx) in lines" :key="idx">
-        <el-image :src="l.image || placeholder" fit="cover" class="l-img" />
+        <el-image :src="l.image || placeholder" fit="contain" class="l-img" />
         <div class="l-info">
           <div class="l-name">{{ l.productName }}</div>
           <div class="l-sku">{{ l.skuName }}</div>
@@ -38,17 +40,15 @@
       <div class="sum-row">合计：<span class="sum">¥{{ totalAmount.toFixed(2) }}</span></div>
     </el-card>
 
-    <!-- 备注与提交 -->
     <el-card class="block">
       <el-input v-model="remark" placeholder="订单备注（选填）" maxlength="200" />
       <div class="submit-row">
-        <span class="pay-tip">模拟支付：下单后订单列表「去支付」</span>
-        <el-button type="danger" size="large" :loading="submitting" :disabled="!selectedAddrId || !lines.length"
+        <span class="pay-tip">下单后请前往订单列表完成支付</span>
+        <el-button type="primary" size="large" :loading="submitting" :disabled="!selectedAddrId || !lines.length"
                    @click="submit">提交订单</el-button>
       </div>
     </el-card>
 
-    <!-- 新增/编辑地址弹窗 -->
     <el-dialog v-model="addrDialog" title="新增收货地址" width="480px">
       <el-form :model="addrForm" label-width="80px">
         <el-form-item label="收货人"><el-input v-model="addrForm.receiverName" placeholder="姓名" /></el-form-item>
@@ -173,25 +173,43 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.checkout-page { max-width: 1000px; margin: 0 auto; }
-.block { margin-bottom: 16px; }
-.addr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.addr-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; cursor: pointer; }
-.addr-card.active { border-color: #dc2626; background: #fff5f5; }
-.addr-line1 { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-.addr-line2 { color: #64748b; font-size: 13px; margin-bottom: 4px; }
-.addr-line3 { color: #94a3b8; font-size: 12px; line-height: 1.5; }
-.addr-add { border: 1px dashed #cbd5e1; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #94a3b8; cursor: pointer; min-height: 110px; }
-.line { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f8fafc; }
-.l-img { width: 60px; height: 60px; border-radius: 8px; }
-.l-info { flex: 1; }
-.l-name { font-weight: 600; }
-.l-sku { color: #94a3b8; font-size: 12px; margin-top: 4px; }
-.l-price { color: #64748b; width: 80px; text-align: right; }
-.l-qty { width: 60px; text-align: center; color: #64748b; }
-.l-sub { width: 100px; text-align: right; font-weight: 600; }
-.sum-row { text-align: right; padding-top: 12px; font-weight: 600; }
-.sum { color: #dc2626; font-size: 20px; font-weight: 800; }
-.submit-row { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
-.pay-tip { color: #94a3b8; font-size: 13px; }
+.checkout-page { max-width: var(--content-max-mall); margin: 0 auto; }
+.page-header { margin-bottom: var(--space-5); }
+.page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); }
+.page-header p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.block { margin-bottom: var(--space-4); }
+.addr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.addr-card { min-height: 118px; padding: var(--space-3); border: 1px solid var(--color-gray-200); border-radius: var(--radius-lg); cursor: pointer; transition: border-color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard); }
+.addr-card:hover { border-color: var(--color-primary-light-7); }
+.addr-card.active { border-color: var(--color-primary); background: var(--color-primary-light-9); box-shadow: 0 0 0 1px var(--color-primary); }
+.addr-line1 { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); color: var(--color-gray-950); }
+.addr-line2 { margin-bottom: var(--space-1); color: var(--color-gray-500); font-size: var(--fs-caption); }
+.addr-line3 { color: var(--color-gray-400); font-size: var(--fs-mini); line-height: var(--lh-mini); }
+.addr-add { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 118px; color: var(--color-gray-400); border: 1px dashed var(--color-gray-300); border-radius: var(--radius-lg); cursor: pointer; }
+.addr-add:hover { color: var(--color-primary); border-color: var(--color-primary); background: var(--color-primary-bg); }
+.line { display: flex; align-items: center; gap: var(--space-3); min-height: 80px; padding: var(--space-2) 0; border-bottom: 1px solid var(--color-gray-100); }
+.l-img { width: 64px; height: 64px; flex: none; background: var(--color-gray-50); border-radius: var(--radius-md); }
+.l-info { flex: 1; min-width: 0; }
+.l-name { overflow: hidden; color: var(--color-gray-950); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.l-sku { margin-top: var(--space-1); color: var(--color-gray-400); font-size: var(--fs-mini); }
+.l-price { width: 80px; color: var(--color-gray-500); text-align: right; }
+.l-qty { width: 60px; color: var(--color-gray-500); text-align: center; }
+.l-sub { width: 100px; color: var(--color-gray-950); font-weight: 600; text-align: right; }
+.l-price, .l-qty, .l-sub, .sum { font-variant-numeric: tabular-nums; }
+.sum-row { padding-top: var(--space-3); font-weight: 600; text-align: right; }
+.sum { color: var(--color-price); font-size: var(--fs-h2); font-weight: 700; }
+.submit-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-4); }
+.pay-tip { color: var(--color-gray-400); font-size: var(--fs-caption); }
+@media (max-width: 991px) {
+  .addr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .addr-grid { grid-template-columns: 1fr; }
+  .line { flex-wrap: wrap; }
+  .l-info { min-width: calc(100% - 80px); }
+  .submit-row { align-items: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .addr-card { transition: none; }
+}
 </style>

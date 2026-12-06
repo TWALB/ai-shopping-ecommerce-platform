@@ -1,7 +1,10 @@
 <template>
   <div class="login-page">
     <el-card class="login-card">
-      <h2 class="title">数码电商平台</h2>
+      <div class="login-brand">
+        <span class="brand-mark"><el-icon><ShoppingBag /></el-icon></span>
+        <h2 class="title">数码商城</h2>
+      </div>
       <el-tabs v-model="activeTab" stretch>
         <el-tab-pane label="登录" name="login">
           <el-form ref="loginFormRef" :model="loginForm" :rules="rules" label-width="0">
@@ -160,12 +163,25 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1e3a8a, #3b82f6); }
-.login-card { width: 400px; border-radius: 12px; }
-.title { text-align: center; margin-bottom: 8px; color: #1e3a8a; }
+.login-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg, var(--color-login-gradient-start), var(--color-login-gradient-end)); }
+.login-card { width: 400px; border-radius: var(--radius-lg); }
+.login-brand { display: flex; flex-direction: column; align-items: center; margin-bottom: var(--space-4); }
+.brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: var(--space-3);
+  color: var(--color-nav-text-active);
+  background: var(--color-primary);
+  border-radius: var(--radius-md);
+  font-size: 16px;
+}
+.title { margin-bottom: var(--space-2); color: var(--color-gray-950); font-size: 22px; line-height: 30px; font-weight: 700; text-align: center; }
 .submit { width: 100%; }
-.forgot-link { text-align: right; margin-top: 8px; }
-.code-row { display: flex; gap: 8px; width: 100%; }
+.forgot-link { margin-top: var(--space-2); text-align: right; }
+.code-row { display: flex; gap: var(--space-2); width: 100%; }
 .code-row .el-button { flex: 0 0 auto; }
-.tip { font-size: 12px; color: #909399; line-height: 1.6; }
+.tip { color: var(--color-gray-400); font-size: var(--fs-mini); line-height: 1.6; }
 </style>

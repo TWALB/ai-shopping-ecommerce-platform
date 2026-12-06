@@ -1,30 +1,39 @@
 <template>
   <el-container class="layout">
     <el-header class="header">
-      <div class="logo">🛒 数码电商平台</div>
-      <el-menu mode="horizontal" :default-active="$route.path" router class="menu" :ellipsis="false">
-        <el-menu-item index="/home">首页</el-menu-item>
-        <el-menu-item index="/products">商品</el-menu-item>
-        <el-menu-item index="/chat">智能导购</el-menu-item>
-        <el-menu-item index="/cart">购物车</el-menu-item>
-        <el-menu-item index="/orders">我的订单</el-menu-item>
-        <el-menu-item index="/after-sales">我的售后</el-menu-item>
-        <el-menu-item index="/merchant/apply">商家入驻</el-menu-item>
-      </el-menu>
-      <div class="user-area">
-        <el-dropdown @command="handleCommand">
-          <span class="user-name">
-            {{ userStore.userInfo?.nickname || userStore.userInfo?.username || '未登录' }}
-            <el-icon><ArrowDown /></el-icon>
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item command="complaints">我的咨询</el-dropdown-item>
-              <el-dropdown-item command="password">修改密码</el-dropdown-item>
-              <el-dropdown-item command="logout">退出登录</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+      <div class="header-inner">
+        <div class="logo">
+          <span class="logo-mark"><el-icon><ShoppingBag /></el-icon></span>
+          <div class="logo-text">
+            <b>数码商城</b>
+            <span>探索科技 · 智能生活</span>
+          </div>
+        </div>
+        <el-menu mode="horizontal" :default-active="$route.path" router class="menu" :ellipsis="false">
+          <el-menu-item index="/home">首页</el-menu-item>
+          <el-menu-item index="/products">商品</el-menu-item>
+          <el-menu-item index="/chat">智能导购</el-menu-item>
+          <el-menu-item index="/cart">购物车</el-menu-item>
+          <el-menu-item index="/orders">我的订单</el-menu-item>
+          <el-menu-item index="/after-sales">我的售后</el-menu-item>
+          <el-menu-item index="/merchant/apply">商家入驻</el-menu-item>
+        </el-menu>
+        <div class="user-area">
+          <el-dropdown @command="handleCommand">
+            <span class="user-name">
+              <span class="avatar"><el-icon><UserFilled /></el-icon></span>
+              <span>{{ userStore.userInfo?.nickname || userStore.userInfo?.username || '未登录' }}</span>
+              <el-icon><ArrowDown /></el-icon>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="complaints">我的咨询</el-dropdown-item>
+                <el-dropdown-item command="password">修改密码</el-dropdown-item>
+                <el-dropdown-item command="logout">退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
       </div>
     </el-header>
     <el-main class="main">
@@ -109,11 +118,65 @@ async function submitPassword() {
 
 <style scoped>
 .layout { min-height: 100vh; }
-.header { display: flex; align-items: center; background: #fff; border-bottom: 1px solid #e5e7eb; }
-.logo { font-size: 18px; font-weight: 700; color: #1e40af; margin-right: 24px; white-space: nowrap; }
-.menu { flex: 1; border-bottom: none; }
-.user-area { margin-left: auto; }
-.user-name { cursor: pointer; color: #374151; display: flex; align-items: center; gap: 4px; }
-.main { background: #f5f7fa; }
-.pwd-tip { font-size: 12px; color: #909399; padding-left: 12px; }
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  height: var(--header-h-mall);
+  padding: 0;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-gray-200);
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  max-width: var(--content-max-mall);
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+}
+.logo { display: flex; align-items: center; gap: 10px; margin-right: 24px; white-space: nowrap; }
+.logo-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  color: var(--color-nav-text-active);
+  background: var(--color-primary);
+  border-radius: var(--radius-md);
+  font-size: 16px;
+}
+.logo-text { display: flex; flex-direction: column; line-height: 1.25; }
+.logo-text b { color: var(--color-gray-950); font-size: 18px; font-weight: 700; }
+.logo-text span { color: var(--color-gray-500); font-size: 11px; }
+.menu { flex: 1; min-width: 0; height: var(--header-h-mall); border-bottom: 0; }
+.menu :deep(.el-menu-item) {
+  height: var(--header-h-mall);
+  line-height: var(--header-h-mall);
+  padding: 0 var(--space-3);
+  color: var(--color-gray-600);
+  border-bottom: 2px solid transparent;
+  font-size: var(--fs-body);
+  font-weight: 500;
+}
+.menu :deep(.el-menu-item:hover) { color: var(--color-gray-600); background: var(--color-primary-light-9); }
+.menu :deep(.el-menu-item.is-active) { color: var(--color-primary); background: transparent; border-bottom-color: var(--color-primary); }
+.menu :deep(.el-menu-item.is-active:hover) { color: var(--color-primary); background: var(--color-primary-light-9); }
+.user-area { margin-left: auto; padding-left: var(--space-4); }
+.user-name { display: flex; align-items: center; gap: var(--space-2); color: var(--color-gray-600); cursor: pointer; font-size: var(--fs-body); }
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--color-primary);
+  background: var(--color-primary-light-9);
+  border-radius: 50%;
+}
+.main { background: var(--color-page-bg); }
+.pwd-tip { padding-left: var(--space-3); color: var(--color-gray-400); font-size: var(--fs-mini); }
 </style>

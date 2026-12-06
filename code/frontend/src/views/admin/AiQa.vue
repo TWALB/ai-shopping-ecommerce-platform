@@ -20,7 +20,7 @@
       </div>
 
       <div v-loading="loading">
-        <div v-if="!rows.length && !loading" class="empty-hint">暂无问答数据</div>
+        <el-empty v-if="!rows.length && !loading" :image-size="96" description="暂无问答数据" />
         <div v-for="item in rows" :key="item.answerId" class="qa-item">
           <div class="q">{{ item.question }}</div>
           <div class="a">{{ expanded[item.answerId] ? item.answer : trim(item.answer) }}</div>

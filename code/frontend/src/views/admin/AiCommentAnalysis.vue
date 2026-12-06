@@ -44,10 +44,10 @@
           <div v-for="d in data.distribution" :key="d.score" class="dist-row">
             <span class="dist-label">{{ d.score }} 星</span>
             <el-progress :percentage="d.rate" :stroke-width="12" :show-text="false"
-                         :color="d.score >= 4 ? '#16a34a' : d.score === 3 ? '#f59e0b' : '#dc2626'" style="flex: 1" />
+                         :color="d.score >= 4 ? 'var(--color-success)' : d.score === 3 ? 'var(--color-warning)' : 'var(--color-danger)'" style="flex: 1" />
             <span class="dist-count">{{ d.count }}</span>
           </div>
-          <div v-if="!data.distribution?.length" class="empty-hint">暂无评价</div>
+          <el-empty v-if="!data.distribution?.length" :image-size="96" description="暂无评价数据" />
 
           <div class="section-title" style="margin-top: 22px">未回复评价</div>
           <div class="muted">统计周期内还有 {{ data.unrepliedCount || 0 }} 条评价未回复</div>
@@ -104,9 +104,9 @@ onMounted(load)
 </script>
 
 <style scoped>
-.section-title { font-size: 13px; font-weight: 500; color: #0f172a; margin-bottom: 12px; }
-.dist-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.dist-label { width: 40px; font-size: 12px; color: #64748b; }
-.dist-count { width: 40px; text-align: right; font-size: 12px; color: #64748b; }
+.section-title { margin-bottom: var(--space-3); color: var(--color-gray-950); font-size: var(--fs-caption); font-weight: 500; }
+.dist-row { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.dist-label { width: 40px; color: var(--color-gray-500); font-size: var(--fs-mini); }
+.dist-count { width: 40px; color: var(--color-gray-500); font-size: var(--fs-mini); text-align: right; }
 .kw-wrap { min-height: 60px; }
 </style>

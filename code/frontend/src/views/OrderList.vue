@@ -1,5 +1,9 @@
 <template>
   <div class="order-page">
+    <div class="page-header">
+      <h1>我的订单</h1>
+      <p>查看订单状态、金额与处理进度</p>
+    </div>
     <el-card>
       <el-tabs v-model="activeStatus" @tab-change="load">
         <el-tab-pane label="全部" name="" />
@@ -10,11 +14,11 @@
         <el-tab-pane label="已取消" name="4" />
       </el-tabs>
 
-      <el-empty v-if="!orders.length" description="暂无订单" />
+      <el-empty v-if="!orders.length" description="暂无相关订单" :image-size="96" />
 
       <div class="order-card" v-for="o in orders" :key="o.id">
         <div class="oc-head">
-          <span class="oc-shop">🏪 {{ o.shopName }}</span>
+          <span class="oc-shop">{{ o.shopName }}</span>
           <span class="oc-no">订单号：{{ o.orderNo }}</span>
           <span class="oc-right">
             <span v-if="o.status === 0 && o.payRemainingSeconds != null"
@@ -24,11 +28,11 @@
               <template v-if="remainingOf(o) > 0">{{ formatCountdown(remainingOf(o)) }}</template>
               <template v-else>已超时，等待系统关闭</template>
             </span>
-            <span class="oc-status">{{ statusText(o.status) }}</span>
+            <StatusTag :status="o.status">{{ statusText(o.status) }}</StatusTag>
           </span>
         </div>
         <div class="oc-body" @click="$router.push(`/orders/${o.id}`)">
-          <el-image :src="o.firstImage || placeholder" fit="cover" class="oc-img" />
+          <el-image :src="o.firstImage || placeholder" fit="contain" class="oc-img" />
           <span class="oc-count">共 {{ o.itemCount }} 件商品</span>
           <span class="oc-amount">实付 <b>¥{{ o.payAmount }}</b></span>
           <span class="oc-time">{{ o.createdTime?.replace('T', ' ') }}</span>
@@ -43,7 +47,7 @@
         </div>
       </div>
 
-      <el-pagination v-if="total > 0" class="pager" background layout="prev, pager, next"
+      <el-pagination v-if="total > 0" class="pager" background layout="prev, pager, next, total"
                      :total="total" :page-size="pageSize" v-model:current-page="pageNum"
                      @current-change="load" />
     </el-card>
@@ -137,23 +141,29 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.order-page { max-width: 1000px; margin: 0 auto; }
-.order-card { border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 16px; overflow: hidden; }
-.oc-head { display: flex; align-items: center; gap: 16px; background: #f8fafc; padding: 10px 16px; font-size: 13px; }
-.oc-shop { font-weight: 600; }
-.oc-no { color: #94a3b8; }
-.oc-right { margin-left: auto; display: inline-flex; align-items: center; gap: 10px; }
-.oc-status { color: #dc2626; font-weight: 600; }
-.oc-cd { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #fef3c7; color: #b45309;
-         white-space: nowrap; font-variant-numeric: tabular-nums; cursor: default; }
-.oc-cd.urgent { background: #fee2e2; color: #b91c1c; font-weight: 600; }
-.oc-cd.expired { background: #f1f5f9; color: #64748b; }
-.oc-body { display: flex; align-items: center; gap: 16px; padding: 14px 16px; cursor: pointer; }
-.oc-img { width: 90px; height: 90px; border-radius: 8px; }
-.oc-count { color: #64748b; }
-.oc-amount { margin-left: auto; color: #64748b; }
-.oc-amount b { color: #dc2626; font-size: 16px; }
-.oc-time { color: #94a3b8; font-size: 12px; width: 160px; text-align: right; }
-.oc-ops { display: flex; justify-content: flex-end; gap: 8px; padding: 0 16px 14px; }
-.pager { margin-top: 16px; justify-content: center; }
+.order-page { max-width: var(--content-max-mall); margin: 0 auto; }
+.page-header { margin-bottom: var(--space-5); }
+.page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); }
+.page-header p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.order-card { margin-bottom: var(--space-4); overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-gray-200); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.oc-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); min-height: 48px; padding: var(--space-2) var(--space-4); background: var(--color-gray-50); font-size: var(--fs-caption); }
+.oc-shop { color: var(--color-gray-950); font-weight: 600; }
+.oc-no { color: var(--color-gray-400); font-variant-numeric: tabular-nums; }
+.oc-right { display: inline-flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+.oc-cd { padding: 1px var(--space-2); color: var(--color-warning); background: var(--color-warning-bg); border-radius: var(--radius-pill); font-size: var(--fs-mini); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; }
+.oc-cd.urgent { color: var(--color-danger); background: var(--color-danger-bg); font-weight: 600; }
+.oc-cd.expired { color: var(--color-info); background: var(--color-info-bg); }
+.oc-body { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); padding: var(--space-4); cursor: pointer; }
+.oc-img { width: 80px; height: 80px; flex: none; background: var(--color-gray-50); border-radius: var(--radius-md); }
+.oc-count { color: var(--color-gray-500); }
+.oc-amount { margin-left: auto; color: var(--color-gray-500); }
+.oc-amount b { color: var(--color-price); font-size: var(--fs-h2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.oc-time { width: 160px; color: var(--color-gray-400); font-size: var(--fs-mini); text-align: right; }
+.oc-ops { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-2); padding: 0 var(--space-4) var(--space-4); }
+.pager { justify-content: flex-end; }
+@media (max-width: 767px) {
+  .oc-right { width: 100%; justify-content: space-between; margin-left: 0; }
+  .oc-amount { margin-left: 0; }
+  .oc-time { width: auto; margin-left: auto; }
+}
 </style>

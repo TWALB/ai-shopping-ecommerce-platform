@@ -16,20 +16,19 @@
     <div class="debug-layout">
       <el-card shadow="never" class="tool-list">
         <div class="list-head">工具（{{ tools.length }}）</div>
-        <div v-for="t in tools" :key="t.id" class="tool-item" :class="{ active: current && current.toolCode === t.toolCode }"
-             @click="select(t)">
+        <div v-for="t in tools" :key="t.id" class="tool-item" :class="{ active: current && current.toolCode === t.toolCode }" role="button" tabindex="0" @click="select(t)" @keyup.enter="select(t)" @keyup.space.prevent="select(t)">
           <div class="tool-name">
             <span>{{ t.toolName }}</span>
             <el-tag v-if="t.enabled !== 1" size="small" type="info" effect="plain">停用</el-tag>
           </div>
           <div class="tool-code mono">{{ t.toolCode }}</div>
         </div>
-        <div v-if="!tools.length && !loading" class="muted empty">该业务域暂无工具</div>
+        <el-empty v-if="!tools.length && !loading" :image-size="96" description="该业务域暂无工具" />
       </el-card>
 
       <div class="debug-main">
         <el-card v-if="!current" shadow="never">
-          <div class="empty-tip">从左侧选择一个工具开始调试</div>
+          <el-empty :image-size="96" description="从左侧选择一个工具开始调试" />
         </el-card>
 
         <template v-else>
@@ -91,9 +90,7 @@
               </div>
             </template>
 
-            <div v-if="!result" class="empty-tip">
-              点「发送请求」后，这里会给出耗时、调用号和完整返回体。失败时同时显示后端抛出的人话异常。
-            </div>
+            <el-empty v-if="!result && !running" :image-size="96" description="发送请求后可查看耗时、调用号和完整返回内容" />
 
             <el-tabs v-else v-model="resTab">
               <el-tab-pane label="响应" name="resp">
@@ -243,35 +240,28 @@ load()
 </script>
 
 <style scoped>
-.debug-layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 12px; align-items: start; }
-.tool-list { border-radius: 10px; padding: 4px; }
-.list-head { font-size: 12px; color: #94a3b8; padding: 8px 10px 6px; }
-.tool-item {
-  padding: 8px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 2px;
-  border: 1px solid transparent;
-}
-.tool-item:hover { background: #f8fafc; }
-.tool-item.active { background: #eef4ff; border-color: #dbe7ff; }
-.tool-name { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #0f172a; font-weight: 500; }
-.tool-code { color: #94a3b8; font-size: 11px; margin-top: 2px; }
-.debug-main { display: flex; flex-direction: column; gap: 12px; }
-.cur-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.cur-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #0f172a; }
-.cur-code { font-size: 12px; color: #64748b; font-weight: 400; background: #f1f5f9; border-radius: 4px; padding: 1px 6px; }
-.cur-desc { font-size: 12px; color: #64748b; line-height: 1.7; margin-top: 6px; max-width: 640px; }
-.param-label { font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; color: #334155; }
-.req { color: #dc2626; margin-left: 2px; }
-.param-desc { font-size: 11px; color: #94a3b8; margin-top: 2px; width: 100%; }
-.param-form :deep(.el-form-item) { margin-bottom: 12px; }
-.param-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.debug-layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; gap: var(--space-3); }
+.tool-list { padding: var(--space-1); border-radius: var(--radius-lg); }
+.list-head { padding: var(--space-2) 10px 6px; color: var(--color-gray-400); font-size: var(--fs-mini); }
+.tool-item { margin-bottom: 2px; padding: var(--space-2) 10px; cursor: pointer; border: 1px solid transparent; border-radius: var(--radius-md); }
+.tool-item:hover { background: var(--color-gray-50); }
+.tool-item.active { background: var(--color-primary-light-9); border-color: var(--color-primary-light-8); }
+.tool-name { display: flex; align-items: center; gap: var(--space-2); color: var(--color-gray-950); font-size: var(--fs-caption); font-weight: 500; }
+.tool-code { margin-top: 2px; color: var(--color-gray-400); font-size: var(--fs-mini); }
+.debug-main { display: flex; flex-direction: column; gap: var(--space-3); }
+.cur-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.cur-title { display: flex; align-items: center; gap: var(--space-2); color: var(--color-gray-950); font-size: var(--fs-body-lg); font-weight: 600; }
+.cur-code { padding: 1px 6px; color: var(--color-gray-500); font-size: var(--fs-mini); font-weight: 400; background: var(--color-gray-100); border-radius: var(--radius-xs); }
+.cur-desc { max-width: 640px; margin-top: var(--space-2); color: var(--color-gray-500); font-size: var(--fs-mini); line-height: 1.7; }
+.param-label { color: var(--color-gray-700); font-family: "SFMono-Regular", Consolas, monospace; font-size: var(--fs-mini); }
+.req { margin-left: 2px; color: var(--color-danger); }
+.param-desc { width: 100%; margin-top: 2px; color: var(--color-gray-400); font-size: var(--fs-mini); }
+.param-form :deep(.el-form-item) { margin-bottom: var(--space-3); }
+.param-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 .param-actions .spacer { flex: 1; }
-.res-head { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.empty-tip { font-size: 12px; color: #94a3b8; line-height: 1.8; padding: 8px 0; }
-.block {
-  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-  padding: 12px; white-space: pre-wrap; line-height: 1.7; max-height: 460px; overflow: auto; margin: 0;
-}
-.hint-text { font-size: 13px; color: #475569; line-height: 1.8; margin: 0; }
-.mb { margin-bottom: 10px; }
+.res-head { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-body); }
+.block { max-height: 460px; margin: 0; padding: var(--space-3); overflow: auto; background: var(--color-gray-50); border: 1px solid var(--color-gray-200); border-radius: var(--radius-md); line-height: 1.7; white-space: pre-wrap; }
+.hint-text { margin: 0; color: var(--color-gray-600); font-size: var(--fs-caption); line-height: 1.8; }
+.mb { margin-bottom: var(--space-3); }
 .empty { padding: 10px; }
 </style>

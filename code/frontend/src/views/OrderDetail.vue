@@ -1,8 +1,12 @@
 <template>
   <div v-if="detail" class="detail-page">
+    <div class="page-header">
+      <h1>订单详情</h1>
+      <p>查看收货、商品与支付信息</p>
+    </div>
     <el-card class="head-card">
+      <div class="status-strip">{{ statusText(detail.status) }}</div>
       <div class="head-row">
-        <b class="head-status">{{ statusText(detail.status) }}</b>
         <span class="head-no">订单号：{{ detail.orderNo }}</span>
         <span class="head-time">下单时间：{{ detail.createdTime?.replace('T', ' ') }}</span>
       </div>
@@ -30,7 +34,7 @@
     <el-card class="block">
       <template #header><b>商品清单（{{ detail.shopName }}）</b></template>
       <div class="item" v-for="it in detail.items" :key="it.orderItemId">
-        <el-image :src="it.productImage || placeholder" fit="cover" class="i-img" @click="$router.push(`/products/${it.productId}`)" />
+        <el-image :src="it.productImage || placeholder" fit="contain" class="i-img" @click="$router.push(`/products/${it.productId}`)" />
         <div class="i-info">
           <div class="i-name">{{ it.productName }}</div>
           <div class="i-sku">{{ it.skuName }}</div>
@@ -80,11 +84,11 @@
       </el-timeline>
     </el-card>
 
-    <!-- 模拟支付弹窗 -->
-    <el-dialog v-model="payDialog" title="模拟支付" width="420px">
+    <!-- 支付弹窗 -->
+    <el-dialog v-model="payDialog" title="支付订单" width="420px">
       <div class="pay-box">
         <div class="pay-amount-big">¥{{ detail.payAmount }}</div>
-        <div class="pay-tip">本毕设采用模拟支付，点击确认即支付成功</div>
+        <div class="pay-tip">请确认支付金额，点击确认后完成支付</div>
         <div v-if="remain > 0" class="pay-left">剩余支付时间 <b>{{ formatCountdown(remain) }}</b></div>
       </div>
       <template #footer>
@@ -361,45 +365,50 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.detail-page { max-width: 900px; margin: 0 auto; }
-.head-card { text-align: center; }
-.head-row { display: flex; align-items: center; justify-content: center; gap: 20px; margin-bottom: 16px; }
-.head-status { color: #dc2626; font-size: 20px; }
-.head-no, .head-time { color: #94a3b8; font-size: 13px; }
-.pay-timer { display: inline-block; margin-bottom: 14px; padding: 5px 16px; border-radius: 14px;
-             background: #fef3c7; color: #b45309; font-size: 13px; }
-.pay-timer b { font-size: 16px; font-variant-numeric: tabular-nums; }
-.pay-timer.urgent { background: #fee2e2; color: #b91c1c; }
-.pay-timer.expired { background: #f1f5f9; color: #64748b; }
-.pay-left { margin-top: 10px; font-size: 13px; color: #b45309; }
+.detail-page { max-width: 1000px; margin: 0 auto; }
+.page-header { margin-bottom: var(--space-5); }
+.page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); }
+.page-header p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.head-card { overflow: hidden; }
+.status-strip { margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-4); padding: var(--space-3) var(--space-5); color: var(--color-nav-text-active); background: var(--color-primary); font-size: var(--fs-h2); font-weight: 700; }
+.head-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4); }
+.head-no { color: var(--color-gray-700); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
+.head-time { color: var(--color-gray-400); font-size: var(--fs-caption); }
+.pay-timer { display: inline-block; margin-bottom: var(--space-4); padding: var(--space-1) var(--space-4); color: var(--color-warning); background: var(--color-warning-bg); border-radius: var(--radius-pill); font-size: var(--fs-caption); }
+.pay-timer b { font-size: var(--fs-body-lg); font-variant-numeric: tabular-nums; }
+.pay-timer.urgent { color: var(--color-danger); background: var(--color-danger-bg); }
+.pay-timer.expired { color: var(--color-info); background: var(--color-info-bg); }
+.pay-left { margin-top: var(--space-3); color: var(--color-warning); font-size: var(--fs-caption); }
 .pay-left b { font-variant-numeric: tabular-nums; }
-.block { margin-top: 16px; }
-.recv { font-weight: 600; }
-.recv-addr { color: #64748b; margin-top: 4px; }
-.item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f8fafc; }
-.i-img { width: 64px; height: 64px; border-radius: 8px; cursor: pointer; }
-.i-info { flex: 1; }
-.i-name { font-weight: 600; }
-.i-sku { color: #94a3b8; font-size: 12px; margin-top: 4px; }
-.i-price { color: #64748b; width: 80px; text-align: right; }
-.i-qty { width: 50px; text-align: center; color: #64748b; }
-.i-sub { width: 100px; text-align: right; font-weight: 600; }
-.i-ops { width: 96px; text-align: right; }
-.as-row { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-bottom: 1px dashed #f1f5f9; font-size: 13px; color: #64748b; }
-.as-no { font-family: monospace; color: #334155; }
-.as-name { flex: 1; color: #334155; }
-.as-time { color: #94a3b8; }
-.as-tip { color: #94a3b8; font-size: 12px; margin-left: 10px; }
-.amount-box { text-align: right; padding-top: 12px; color: #64748b; line-height: 1.8; }
-.pay-amount { font-size: 15px; color: #334155; }
-.pay-amount b { color: #dc2626; font-size: 20px; }
-.remark { color: #94a3b8; }
-.pay-box { text-align: center; padding: 20px 0; }
-.pay-amount-big { color: #dc2626; font-size: 32px; font-weight: 800; }
-.pay-tip { color: #94a3b8; margin-top: 8px; font-size: 13px; }
-.comment-item { border: 1px solid #f1f5f9; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
-.ci-head { margin-bottom: 8px; }
-.ci-sku { color: #94a3b8; font-size: 12px; margin-left: 8px; }
-.ci-form { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 13px; color: #64748b; }
+.head-ops { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-3); }
+.block { margin-top: var(--space-4); }
+.recv { color: var(--color-gray-950); font-weight: 600; }
+.recv-addr { margin-top: var(--space-1); color: var(--color-gray-500); }
+.item { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); min-height: 84px; padding: var(--space-2) 0; border-bottom: 1px solid var(--color-gray-100); }
+.i-img { width: 64px; height: 64px; flex: none; background: var(--color-gray-50); border-radius: var(--radius-md); cursor: pointer; }
+.i-info { flex: 1; min-width: 180px; }
+.i-name { color: var(--color-gray-950); font-weight: 600; }
+.i-sku { margin-top: var(--space-1); color: var(--color-gray-400); font-size: var(--fs-mini); }
+.i-price { width: 80px; color: var(--color-gray-500); text-align: right; }
+.i-qty { width: 50px; color: var(--color-gray-500); text-align: center; }
+.i-sub { width: 100px; color: var(--color-gray-950); font-weight: 600; text-align: right; }
+.i-ops { width: 110px; text-align: right; }
+.i-price, .i-qty, .i-sub, .pay-amount b, .pay-amount-big { font-variant-numeric: tabular-nums; }
+.as-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-2) 0; color: var(--color-gray-500); border-bottom: 1px dashed var(--color-gray-100); font-size: var(--fs-caption); }
+.as-no { color: var(--color-gray-700); font-family: Consolas, Menlo, monospace; font-variant-numeric: tabular-nums; }
+.as-name { flex: 1; min-width: 160px; color: var(--color-gray-700); }
+.as-time { color: var(--color-gray-400); }
+.as-tip { margin-left: var(--space-3); color: var(--color-gray-400); font-size: var(--fs-mini); }
+.amount-box { padding-top: var(--space-3); color: var(--color-gray-500); line-height: 1.8; text-align: right; }
+.pay-amount { color: var(--color-gray-700); font-size: var(--fs-body-lg); }
+.pay-amount b { color: var(--color-price); font-size: var(--fs-h2); font-weight: 700; }
+.remark { color: var(--color-gray-400); }
+.pay-box { padding: var(--space-5) 0; text-align: center; }
+.pay-amount-big { color: var(--color-price); font-size: 32px; font-weight: 700; }
+.pay-tip { margin-top: var(--space-2); color: var(--color-gray-400); font-size: var(--fs-caption); }
+.comment-item { margin-bottom: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-gray-100); border-radius: var(--radius-md); }
+.ci-head { margin-bottom: var(--space-2); }
+.ci-sku { margin-left: var(--space-2); color: var(--color-gray-400); font-size: var(--fs-mini); }
+.ci-form { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-2); color: var(--color-gray-500); font-size: var(--fs-caption); }
 .ci-anon { margin-left: auto; }
 </style>

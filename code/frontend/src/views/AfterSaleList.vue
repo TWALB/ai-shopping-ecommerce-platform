@@ -1,9 +1,13 @@
 <template>
   <div class="as-page">
+    <div class="page-header">
+      <h1>我的售后</h1>
+      <p>跟踪退款、退货与换货进度</p>
+    </div>
     <el-card>
       <template #header>
         <div class="head">
-          <b>我的售后</b>
+          <b>售后列表</b>
           <div class="head-right">
             <el-select v-model="status" placeholder="全部状态" clearable style="width: 150px" @change="search">
               <el-option v-for="(t, v) in statusMap" :key="v" :value="Number(v)" :label="t" />
@@ -13,7 +17,7 @@
         </div>
       </template>
 
-      <el-table :data="list" v-loading="loading" stripe>
+      <el-table :data="list" v-loading="loading">
         <el-table-column label="售后单" min-width="160">
           <template #default="{ row }">
             <div class="mono-no">{{ row.afterSaleNo }}</div>
@@ -23,7 +27,7 @@
         <el-table-column label="商品" min-width="120">
           <template #default="{ row }">
             <div class="prod">
-              <el-image :src="row.productImage || placeholder" fit="cover" class="prod-img" />
+              <el-image :src="row.productImage || placeholder" fit="contain" class="prod-img" />
               <div>
                 <div class="prod-name">{{ row.productName }}</div>
                 <div class="prod-sku">{{ row.skuName }} ×{{ row.quantity }}</div>
@@ -50,6 +54,9 @@
             <el-button v-if="row.status === 2" size="small" link type="warning" @click="appeal(row)">申请介入</el-button>
           </template>
         </el-table-column>
+        <template #empty>
+          <el-empty description="暂无售后记录" :image-size="96" />
+        </template>
       </el-table>
 
       <el-pagination v-if="total > 0" class="pager" background layout="prev, pager, next, total"
@@ -151,15 +158,18 @@ onMounted(load)
 </script>
 
 <style scoped>
-.as-page { max-width: 1180px; margin: 0 auto; }
-.head { display: flex; align-items: center; justify-content: space-between; }
-.head-right { display: flex; gap: 10px; }
-.prod { display: flex; align-items: center; gap: 10px; }
-.prod-img { width: 44px; height: 44px; border-radius: 6px; flex: none; }
-.prod-name { font-size: 13px; color: #334155; }
-.prod-sku { font-size: 12px; color: #94a3b8; margin-top: 2px; }
-.mono-no { font-family: Consolas, Menlo, monospace; font-size: 12px; color: #334155; white-space: nowrap; }
-.pager { margin-top: 16px; justify-content: flex-end; display: flex; }
-.progress-title { font-weight: 700; margin: 22px 0 12px; color: #334155; }
-.p-desc { color: #64748b; font-size: 13px; margin-top: 2px; }
+.as-page { max-width: var(--content-max-mall); margin: 0 auto; }
+.page-header { margin-bottom: var(--space-5); }
+.page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); }
+.page-header p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.head-right { display: flex; gap: var(--space-3); }
+.prod { display: flex; align-items: center; gap: var(--space-3); }
+.prod-img { width: 48px; height: 48px; flex: none; background: var(--color-gray-50); border-radius: var(--radius-sm); }
+.prod-name { overflow: hidden; color: var(--color-gray-700); font-size: var(--fs-body); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.prod-sku { margin-top: 2px; color: var(--color-gray-400); font-size: var(--fs-mini); }
+.mono-no { color: var(--color-gray-700); font-family: Consolas, Menlo, monospace; font-size: var(--fs-mini); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pager { display: flex; justify-content: flex-end; margin-top: var(--space-4); }
+.progress-title { margin: var(--space-6) 0 var(--space-3); color: var(--color-gray-700); font-weight: 700; }
+.p-desc { margin-top: 2px; color: var(--color-gray-500); font-size: var(--fs-caption); }
 </style>

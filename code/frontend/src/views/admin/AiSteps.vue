@@ -14,7 +14,7 @@
       <el-card shadow="never" class="run-list">
         <template #header><b>最近运行</b></template>
         <div v-loading="loading">
-          <div v-for="r in rows" :key="r.id" class="run-item" :class="{ active: current?.id === r.id }" @click="selectRun(r)">
+          <div v-for="r in rows" :key="r.id" class="run-item" :class="{ active: current?.id === r.id }" role="button" tabindex="0" @click="selectRun(r)" @keyup.enter="selectRun(r)" @keyup.space.prevent="selectRun(r)">
             <div class="run-q">{{ r.question || '（未找到提问）' }}</div>
             <div class="run-meta">
               <span class="mono">#{{ r.id }}</span>
@@ -23,7 +23,7 @@
               <span>{{ fmt(r.createdTime) }}</span>
             </div>
           </div>
-          <div v-if="!rows.length" class="empty-hint">暂无运行记录，先在商城端发起一次导购对话</div>
+          <el-empty v-if="!rows.length && !loading" :image-size="96" description="暂无运行记录，可先在商城端发起一次导购对话" />
         </div>
       </el-card>
 
@@ -35,7 +35,7 @@
           </div>
         </template>
         <div v-loading="stepLoading">
-          <div v-if="!detail" class="empty-hint">选择左侧任意一条运行记录查看步骤</div>
+          <el-empty v-if="!detail && !stepLoading" :image-size="96" description="选择左侧任意一条运行记录查看步骤" />
           <el-timeline v-else>
             <el-timeline-item v-for="s in detail.steps" :key="s.index" :timestamp="`Step ${s.index}`"
                               placement="top" type="primary" size="large">
@@ -94,16 +94,15 @@ onMounted(load)
 </script>
 
 <style scoped>
-.steps-layout { display: flex; gap: 12px; align-items: flex-start; }
+.steps-layout { display: flex; align-items: flex-start; gap: var(--space-3); }
 .run-list { width: 400px; flex-shrink: 0; }
 .step-detail { flex: 1; min-height: 420px; }
-.run-item { padding: 10px 10px; border-radius: 8px; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
-.run-item:hover { background: #f8fafc; }
-.run-item.active { background: #eef4ff; box-shadow: inset 2px 0 0 #2563eb; }
-.run-q { font-size: 13px; color: #0f172a; line-height: 1.6; margin-bottom: 6px;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.run-meta { display: flex; gap: 10px; font-size: 11px; color: #94a3b8; }
-.detail-head { display: flex; align-items: baseline; gap: 10px; }
-.step-name { font-size: 14px; font-weight: 500; color: #0f172a; }
-.step-summary { font-size: 13px; color: #334155; line-height: 1.7; margin-top: 4px; }
+.run-item { padding: 10px; cursor: pointer; border-bottom: 1px solid var(--color-gray-100); border-radius: var(--radius-md); }
+.run-item:hover { background: var(--color-gray-50); }
+.run-item.active { background: var(--color-primary-light-9); box-shadow: inset 2px 0 0 var(--color-primary); }
+.run-q { display: -webkit-box; margin-bottom: var(--space-2); overflow: hidden; color: var(--color-gray-950); font-size: var(--fs-caption); line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.run-meta { display: flex; flex-wrap: wrap; gap: var(--space-3); color: var(--color-gray-400); font-size: var(--fs-mini); }
+.detail-head { display: flex; align-items: baseline; gap: var(--space-3); }
+.step-name { margin-bottom: var(--space-1); color: var(--color-gray-950); font-size: var(--fs-body); font-weight: 500; }
+.step-summary { margin-top: var(--space-1); color: var(--color-gray-700); font-size: var(--fs-caption); line-height: 1.7; }
 </style>

@@ -1,9 +1,13 @@
 <template>
   <div class="as-page">
+    <div class="page-header">
+      <h1>我的咨询与投诉</h1>
+      <p>查看咨询与投诉处理进度</p>
+    </div>
     <el-card shadow="never">
       <template #header>
         <div class="head">
-          <span class="title">我的咨询与投诉</span>
+          <span class="title">咨询与投诉记录</span>
           <div class="head-right">
             <el-select v-model="status" placeholder="全部状态" clearable style="width: 140px" @change="search">
               <el-option :value="0" label="待处理" />
@@ -14,7 +18,7 @@
         </div>
       </template>
 
-      <el-table :data="list" v-loading="loading" stripe>
+      <el-table :data="list" v-loading="loading">
         <el-table-column prop="shopName" label="店铺" min-width="120" show-overflow-tooltip />
         <el-table-column label="类型" width="80">
           <template #default="{ row }">
@@ -38,6 +42,9 @@
             <el-button size="small" link type="primary" @click="openDetail(row)">详情</el-button>
           </template>
         </el-table-column>
+        <template #empty>
+          <el-empty description="暂无咨询或投诉记录" :image-size="96" />
+        </template>
       </el-table>
       <el-pagination v-if="total > 0" class="pager" background layout="prev, pager, next, total"
                      :total="total" :page-size="pageSize" v-model:current-page="pageNum" @current-change="load" />
@@ -109,15 +116,18 @@ onMounted(load)
 </script>
 
 <style scoped>
-.as-page { max-width: 1180px; margin: 0 auto; }
-.head { display: flex; align-items: center; justify-content: space-between; }
-.title { font-weight: 700; color: #1f2937; }
-.head-right { display: flex; gap: 10px; }
-.pager { margin-top: 16px; justify-content: flex-end; display: flex; }
-.detail .row { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px dashed #f1f5f9; font-size: 14px; color: #334155; }
-.detail .label { width: 72px; flex: none; color: #64748b; }
+.as-page { max-width: var(--content-max-mall); margin: 0 auto; }
+.page-header { margin-bottom: var(--space-5); }
+.page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); }
+.page-header p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.title { color: var(--color-gray-950); font-weight: 700; }
+.head-right { display: flex; gap: var(--space-3); }
+.pager { display: flex; justify-content: flex-end; margin-top: var(--space-4); }
+.detail .row { display: flex; gap: var(--space-3); padding: var(--space-2) 0; color: var(--color-gray-700); border-bottom: 1px dashed var(--color-gray-100); font-size: var(--fs-body); }
+.detail .label { width: 72px; flex: none; color: var(--color-gray-500); }
 .detail .content { flex: 1; white-space: pre-wrap; word-break: break-word; }
-.detail .reply { color: #0f766e; }
-.detail .reply-time { display: block; margin-top: 4px; font-size: 12px; color: #94a3b8; }
-.detail .empty { color: #94a3b8; }
+.detail .reply { padding: var(--space-3); color: var(--color-gray-700); background: var(--color-gray-50); border-radius: var(--radius-sm); }
+.detail .reply-time { display: block; margin-top: var(--space-1); color: var(--color-gray-400); font-size: var(--fs-mini); }
+.detail .empty { color: var(--color-gray-400); }
 </style>

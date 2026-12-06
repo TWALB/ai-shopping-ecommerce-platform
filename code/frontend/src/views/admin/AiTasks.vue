@@ -44,6 +44,7 @@
             <el-button link type="primary" @click="openSession(row)">查看对话</el-button>
           </template>
         </el-table-column>
+        <template #empty><el-empty :image-size="96" description="暂无导购会话" /></template>
       </el-table>
 
       <el-pagination v-if="total > 0" class="pager" background layout="prev, pager, next, total"
@@ -52,7 +53,7 @@
 
     <el-drawer v-model="drawer" :title="current?.sessionTitle || '会话详情'" size="520px">
       <div v-loading="msgLoading" class="chat-drawer">
-        <div v-if="!messages.length" class="empty-hint">该会话暂无消息</div>
+        <el-empty v-if="!messages.length && !msgLoading" :image-size="96" description="该会话暂无消息" />
         <div v-for="m in messages" :key="m.id" class="chat-row" :class="{ right: m.role === 0 }">
           <div>
             <div class="chat-meta" :style="{ textAlign: m.role === 0 ? 'right' : 'left' }">

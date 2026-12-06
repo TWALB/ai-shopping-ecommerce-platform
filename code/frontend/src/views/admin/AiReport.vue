@@ -70,11 +70,11 @@
       <div v-if="data.intents?.length">
         <div v-for="i in data.intents" :key="i.intent" class="intent-row">
           <span class="intent-name">{{ i.label }}</span>
-          <el-progress :percentage="intentShare(i.count)" :stroke-width="10" :show-text="false" color="#2563eb" style="flex: 1" />
+          <el-progress :percentage="intentShare(i.count)" :stroke-width="10" :show-text="false" color="var(--color-primary)" style="flex: 1" />
           <span class="intent-count">{{ i.count }} 次</span>
         </div>
       </div>
-      <div v-else class="empty-hint">统计周期内暂无回答记录</div>
+      <el-empty v-else :image-size="96" description="统计周期内暂无回答记录" />
     </el-card>
   </div>
 </template>
@@ -102,28 +102,46 @@ const intentShare = (count) => (intentTotal.value ? Math.round((count * 100) / i
 function renderChart() {
   if (!chartRef.value) return
   if (!chart) chart = echarts.init(chartRef.value)
+  const rootStyle = getComputedStyle(document.documentElement)
+  const token = (name) => rootStyle.getPropertyValue(name).trim()
+  const primary = token('--color-primary')
+  const accent = token('--color-accent-cyan')
   const trend = data.value.trend || []
   chart.setOption({
-    grid: { left: 40, right: 20, top: 30, bottom: 30 },
-    tooltip: { trigger: 'axis' },
-    legend: { data: ['提问', '回答'], right: 0, top: 0, itemWidth: 10, itemHeight: 10, textStyle: { fontSize: 12 } },
+    grid: { left: 40, right: 80, top: 30, bottom: 30 },
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: 'color-mix(in srgb, var(--color-surface) 90%, transparent)',
+      borderColor: token('--color-gray-200'),
+      textStyle: { color: token('--color-gray-700') },
+      extraCssText: 'box-shadow: var(--shadow-card); backdrop-filter: blur(8px);',
+      axisPointer: { lineStyle: { color: token('--color-gray-200') } }
+    },
+    legend: { data: ['提问', '回答'], right: 0, top: 'middle', orient: 'vertical', itemWidth: 8, itemHeight: 8, textStyle: { fontSize: 12, color: token('--color-gray-500') } },
     xAxis: {
       type: 'category',
       data: trend.map((t) => t.date.slice(5)),
-      axisLine: { lineStyle: { color: '#e2e8f0' } },
-      axisLabel: { color: '#94a3b8', fontSize: 11 }
+      axisLine: { lineStyle: { color: token('--color-gray-200') } },
+      axisLabel: { color: token('--color-gray-400'), fontSize: 11 }
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
-      splitLine: { lineStyle: { color: '#f1f5f9' } },
-      axisLabel: { color: '#94a3b8', fontSize: 11 }
+      splitLine: { lineStyle: { color: token('--color-gray-100'), type: 'dashed' } },
+      axisLabel: { color: token('--color-gray-400'), fontSize: 11 }
     },
     series: [
       { name: '提问', type: 'line', smooth: true, symbolSize: 6, data: trend.map((t) => t.questions),
-        itemStyle: { color: '#2563eb' }, areaStyle: { color: 'rgba(37,99,235,0.08)' } },
+        lineStyle: { width: 2, color: primary }, itemStyle: { color: primary },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: primary },
+            { offset: 1, color: 'transparent' }
+          ]),
+          opacity: 0.18
+        } },
       { name: '回答', type: 'line', smooth: true, symbolSize: 6, data: trend.map((t) => t.answers),
-        lineStyle: { type: 'dashed' }, itemStyle: { color: '#16a34a' } }
+        lineStyle: { type: 'dashed', width: 2, color: accent }, itemStyle: { color: accent } }
     ]
   })
 }
@@ -156,8 +174,8 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.trend-chart { height: 260px; width: 100%; }
-.intent-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.intent-name { width: 90px; font-size: 12px; color: #475569; }
-.intent-count { width: 70px; text-align: right; font-size: 12px; color: #64748b; }
+.trend-chart { width: 100%; height: 260px; }
+.intent-row { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+.intent-name { width: 90px; color: var(--color-gray-600); font-size: var(--fs-mini); }
+.intent-count { width: 70px; color: var(--color-gray-500); font-size: var(--fs-mini); text-align: right; }
 </style>

@@ -44,7 +44,7 @@
           <el-table-column :label="result.mode === 'embedding' ? '余弦相似度' : '相关度'" width="220">
             <template #default="{ row }">
               <el-progress :percentage="pct(row.similarity)" :stroke-width="10"
-                           :color="result.mode === 'embedding' ? '#2563eb' : '#f59e0b'" />
+                           :color="result.mode === 'embedding' ? 'var(--color-primary)' : 'var(--color-warning)'" />
             </template>
           </el-table-column>
           <el-table-column label="商品 ID" width="100">
@@ -52,7 +52,7 @@
           </el-table-column>
         </el-table>
 
-        <div v-if="!result.items.length" class="empty-hint">没有召回任何商品 — 对导购来说这是一次「弃答」，模型会提示用户调整需求</div>
+        <el-empty v-if="!result.items.length" :image-size="96" description="未召回相关商品，请调整关键词或筛选条件后重试" />
       </template>
     </el-card>
   </div>

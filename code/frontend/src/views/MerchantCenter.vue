@@ -3,10 +3,14 @@
     <el-card>
       <!-- 店铺信息 -->
       <div v-show="activeTab === 'shop'">
+        <div class="page-header">
+          <h1>店铺设置</h1>
+          <p>维护店铺资料与展示信息</p>
+        </div>
         <el-descriptions :column="2" border v-if="shop">
             <el-descriptions-item label="店铺名称">{{ shop.shopName }}</el-descriptions-item>
             <el-descriptions-item label="状态">
-              <el-tag :type="shop.status === 1 ? 'success' : 'danger'">{{ shop.status === 1 ? '正常' : '冻结' }}</el-tag>
+              <StatusTag :type="shop.status === 1 ? 'success' : 'danger'">{{ shop.status === 1 ? '正常' : '冻结' }}</StatusTag>
             </el-descriptions-item>
             <el-descriptions-item label="店铺Logo">
               <el-image v-if="shop.shopLogo" :src="shop.shopLogo" fit="cover" class="shop-img" :preview-src-list="[shop.shopLogo]" preview-teleported />
@@ -42,7 +46,11 @@
 
         <!-- 商品管理 -->
         <div v-show="activeTab === 'products'">
-          <div class="tool-row">
+          <div class="page-header">
+            <h1>商品管理</h1>
+            <p>管理商品信息、库存与上下架状态</p>
+          </div>
+          <FilterBar>
             <el-radio-group v-model="productStatus" @change="loadProducts">
               <el-radio-button :value="''">全部</el-radio-button>
               <el-radio-button :value="0">草稿</el-radio-button>
@@ -50,9 +58,9 @@
               <el-radio-button :value="2">已下架</el-radio-button>
             </el-radio-group>
             <el-button type="primary" class="right" @click="openProductDialog()">+ 发布商品</el-button>
-          </div>
+          </FilterBar>
 
-          <el-table :data="products" v-loading="productLoading" stripe>
+          <el-table :data="products" v-loading="productLoading">
             <el-table-column label="商品" min-width="220">
               <template #default="{ row }">
                 <div class="prod-cell">
@@ -69,16 +77,16 @@
             <el-table-column prop="skuCount" label="SKU数" width="80" />
             <el-table-column label="状态" width="90">
               <template #default="{ row }">
-                <el-tag :type="row.status === 1 ? 'success' : row.status === 0 ? 'info' : 'warning'">
+                <StatusTag :type="row.status === 1 ? 'success' : row.status === 0 ? 'info' : 'warning'">
                   {{ statusText(row.status) }}
-                </el-tag>
+                </StatusTag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="210" fixed="right">
               <template #default="{ row }">
-                <el-button size="small" @click="openProductDialog(row)">编辑</el-button>
-                <el-button v-if="row.status !== 1" size="small" type="success" @click="toggleStatus(row, 1)">上架</el-button>
-                <el-button v-if="row.status === 1" size="small" type="warning" @click="toggleStatus(row, 2)">下架</el-button>
+                <el-button size="small" link type="primary" @click="openProductDialog(row)">编辑</el-button>
+                <el-button v-if="row.status !== 1" size="small" link type="primary" @click="toggleStatus(row, 1)">上架</el-button>
+                <el-button v-if="row.status === 1" size="small" link type="warning" @click="toggleStatus(row, 2)">下架</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -90,7 +98,11 @@
 
         <!-- 订单发货 -->
         <div v-show="activeTab === 'orders'">
-          <div class="tool-row">
+          <div class="page-header">
+            <h1>订单管理</h1>
+            <p>查看订单信息并处理待发货订单</p>
+          </div>
+          <FilterBar>
             <el-radio-group v-model="orderStatus" @change="loadOrders">
               <el-radio-button :value="''">全部</el-radio-button>
               <el-radio-button :value="0">待付款</el-radio-button>
@@ -99,9 +111,9 @@
               <el-radio-button :value="3">已完成</el-radio-button>
               <el-radio-button :value="4">已取消</el-radio-button>
             </el-radio-group>
-          </div>
+          </FilterBar>
 
-          <el-table :data="orders" v-loading="orderLoading" stripe>
+          <el-table :data="orders" v-loading="orderLoading">
             <el-table-column label="订单" min-width="180">
               <template #default="{ row }">
                 <div class="order-cell">
@@ -125,7 +137,7 @@
             </el-table-column>
             <el-table-column label="状态" width="90">
               <template #default="{ row }">
-                <el-tag :type="orderStatusTag(row.status)">{{ orderStatusText(row.status) }}</el-tag>
+                <StatusTag :status="row.status">{{ orderStatusText(row.status) }}</StatusTag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="120" fixed="right">
@@ -143,23 +155,27 @@
 
         <!-- 经营统计 -->
         <div v-show="activeTab === 'stats'">
-          <el-row :gutter="16">
-            <el-col :span="6">
-              <el-card class="stat-card"><el-statistic title="累计销量(件)" :value="stats.totalSales || 0" /></el-card>
+          <div class="page-header">
+            <h1>经营统计</h1>
+            <p>查看店铺销售表现与热销商品</p>
+          </div>
+          <el-row :gutter="12">
+            <el-col :xs="12" :sm="12" :md="12" :lg="6">
+              <StatCard label="累计销量(件)" :value="stats.totalSales || 0" icon="Goods" />
             </el-col>
-            <el-col :span="6">
-              <el-card class="stat-card"><el-statistic title="累计销售额(¥)" :value="stats.totalAmount || 0" :precision="2" /></el-card>
+            <el-col :xs="12" :sm="12" :md="12" :lg="6">
+              <StatCard label="累计销售额(¥)" :value="stats.totalAmount || 0" :precision="2" icon="Money" />
             </el-col>
-            <el-col :span="6">
-              <el-card class="stat-card"><el-statistic title="今日销售额(¥)" :value="stats.todayAmount || 0" :precision="2" /></el-card>
+            <el-col :xs="12" :sm="12" :md="12" :lg="6">
+              <StatCard label="今日销售额(¥)" :value="stats.todayAmount || 0" :precision="2" icon="TrendCharts" />
             </el-col>
-            <el-col :span="6">
-              <el-card class="stat-card"><el-statistic title="待发货订单" :value="stats.pendingShipCount || 0" /></el-card>
+            <el-col :xs="12" :sm="12" :md="12" :lg="6">
+              <StatCard label="待发货订单" :value="stats.pendingShipCount || 0" icon="Van" />
             </el-col>
           </el-row>
           <el-card class="block" v-if="stats.topProducts?.length">
             <template #header><b>热销商品 Top5</b></template>
-            <el-table :data="stats.topProducts" stripe>
+            <el-table :data="stats.topProducts">
               <el-table-column prop="productName" label="商品" min-width="200" />
               <el-table-column prop="sales" label="销量" width="100" />
               <el-table-column prop="amount" label="销售额(¥)" width="140">
@@ -172,15 +188,19 @@
 
         <!-- 客户咨询/投诉 -->
         <div v-show="activeTab === 'complaints'">
-          <div class="tool-row">
+          <div class="page-header">
+            <h1>客户咨询/投诉</h1>
+            <p>查看客户反馈并及时回复</p>
+          </div>
+          <FilterBar>
             <el-radio-group v-model="cpStatus" @change="loadComplaints">
               <el-radio-button :value="''">全部</el-radio-button>
               <el-radio-button :value="0">待处理</el-radio-button>
               <el-radio-button :value="1">已回复</el-radio-button>
             </el-radio-group>
-          </div>
+          </FilterBar>
 
-          <el-table :data="complaints" v-loading="cpLoading" stripe>
+          <el-table :data="complaints" v-loading="cpLoading">
             <el-table-column label="关联订单" min-width="150">
               <template #default="{ row }">
                 <div class="mono-text">{{ row.orderNo || '—' }}</div>
@@ -189,7 +209,7 @@
             </el-table-column>
             <el-table-column label="类型" width="80">
               <template #default="{ row }">
-                <el-tag :type="row.type === 1 ? 'danger' : 'info'" size="small">{{ row.type === 1 ? '投诉' : '咨询' }}</el-tag>
+                <StatusTag :type="row.type === 1 ? 'danger' : 'info'" size="small">{{ row.type === 1 ? '投诉' : '咨询' }}</StatusTag>
               </template>
             </el-table-column>
             <el-table-column label="客户" width="100">
@@ -203,9 +223,9 @@
             </el-table-column>
             <el-table-column label="状态" width="90">
               <template #default="{ row }">
-                <el-tag :type="row.status === 1 ? 'success' : 'warning'" size="small">
+                <StatusTag :type="row.status === 1 ? 'success' : 'warning'" size="small">
                   {{ row.status === 1 ? '已回复' : '待处理' }}
-                </el-tag>
+                </StatusTag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="95" fixed="right">
@@ -219,7 +239,11 @@
 
         <!-- 售后处理 -->
         <div v-show="activeTab === 'aftersales'">
-          <div class="tool-row">
+          <div class="page-header">
+            <h1>售后管理</h1>
+            <p>处理退款退货申请与售后状态</p>
+          </div>
+          <FilterBar>
             <el-radio-group v-model="asStatus" @change="loadAfterSales">
               <el-radio-button :value="''">全部</el-radio-button>
               <el-radio-button :value="0">待处理</el-radio-button>
@@ -228,9 +252,9 @@
               <el-radio-button :value="3">平台介入</el-radio-button>
               <el-radio-button :value="4">已完成</el-radio-button>
             </el-radio-group>
-          </div>
+          </FilterBar>
 
-          <el-table :data="afterSales" v-loading="asLoading" stripe>
+          <el-table :data="afterSales" v-loading="asLoading">
             <el-table-column label="售后单" min-width="160">
               <template #default="{ row }">
                 <div class="mono-text">{{ row.afterSaleNo }}</div>
@@ -257,14 +281,14 @@
             <el-table-column prop="reason" label="原因" min-width="70" show-overflow-tooltip />
             <el-table-column label="状态" width="105">
               <template #default="{ row }">
-                <el-tag :type="asStatusTag(row.status)" size="small">{{ asStatusText(row.status) }}</el-tag>
+                <StatusTag :type="asStatusTag(row.status)" size="small">{{ asStatusText(row.status) }}</StatusTag>
               </template>
             </el-table-column>
             <el-table-column label="操作" width="110" fixed="right">
               <template #default="{ row }">
                 <template v-if="row.status === 0">
-                  <el-button size="small" type="success" @click="agreeAfterSale(row)">同意</el-button>
-                  <el-button size="small" type="danger" @click="openReject(row)">拒绝</el-button>
+                  <el-button size="small" link type="primary" @click="agreeAfterSale(row)">同意</el-button>
+                  <el-button size="small" link type="danger" @click="openReject(row)">拒绝</el-button>
                 </template>
                 <span v-else class="empty-text">—</span>
               </template>
@@ -393,7 +417,7 @@
       </el-form>
       <template #footer>
         <el-button @click="rejectDialog = false">取消</el-button>
-        <el-button type="danger" :loading="rejecting" @click="doReject">确认拒绝</el-button>
+        <el-button type="primary" :loading="rejecting" @click="doReject">确认拒绝</el-button>
       </template>
     </el-dialog>
 
@@ -777,28 +801,29 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.merchant-page { max-width: 1100px; margin: 0 auto; }
-.shop-img { width: 120px; height: 80px; border-radius: 6px; }
-.empty-text { color: #94a3b8; font-size: 13px; }
-.tool-row { display: flex; align-items: center; margin-bottom: 14px; }
-.tool-row .right { margin-left: auto; }
-.prod-cell { display: flex; align-items: center; gap: 10px; }
-.mono-text { font-family: Consolas, Menlo, monospace; font-size: 12px; white-space: nowrap; }
-.prod-img { width: 36px; height: 36px; border-radius: 6px; }
-.order-cell { display: flex; align-items: center; gap: 10px; }
-.order-img { width: 52px; height: 52px; border-radius: 6px; }
+.merchant-page { width: 100%; }
+.page-header { margin-bottom: var(--space-5); }
+.page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-title); line-height: var(--lh-title); font-weight: 600; }
+.page-header p { margin: var(--space-2) 0 0; color: var(--color-gray-500); font-size: var(--fs-body); line-height: 1.5; }
+.shop-img { width: 120px; height: 80px; border-radius: var(--radius-md); }
+.empty-text { color: var(--color-gray-400); font-size: var(--fs-mini); }
+.right { margin-left: auto; }
+.prod-cell { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.mono-text { font-family: Consolas, Menlo, monospace; font-size: var(--fs-mini); white-space: nowrap; }
+.prod-img { width: 36px; height: 36px; flex: none; border-radius: var(--radius-md); }
+.order-cell { display: flex; align-items: center; gap: var(--space-3); }
+.order-img { width: 52px; height: 52px; flex: none; border-radius: var(--radius-md); }
 .order-no { font-weight: 600; }
-.order-time, .order-addr { color: #94a3b8; font-size: 12px; margin-top: 2px; }
-.pager { margin-top: 16px; justify-content: flex-end; }
-.stat-card { text-align: center; }
-.block { margin-top: 16px; }
-.mt8 { margin-top: 8px; }
+.order-time, .order-addr { margin-top: 2px; color: var(--color-gray-400); font-size: var(--fs-mini); }
+.pager { margin-top: var(--space-4); justify-content: flex-end; }
+.block { margin-top: var(--space-4); }
+.mt8 { margin-top: var(--space-2); }
 .line-box { width: 100%; }
-.line-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+.line-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
 .line-w1 { width: 200px; }
 .line-w2 { width: 130px; }
-.line-w3 { flex: 1; }
-.cp-content { white-space: pre-wrap; word-break: break-word; font-size: 13px; color: #334155; }
-.cp-reply { margin-top: 4px; font-size: 12px; color: #0f766e; }
-.cp-quote { width: 100%; padding: 8px 12px; background: #f8fafc; border-radius: 6px; font-size: 13px; color: #475569; white-space: pre-wrap; }
+.line-w3 { flex: 1; min-width: 160px; }
+.cp-content { color: var(--color-gray-700); font-size: var(--fs-body); white-space: pre-wrap; word-break: break-word; }
+.cp-reply { margin-top: var(--space-1); color: var(--color-success); font-size: var(--fs-mini); }
+.cp-quote { width: 100%; padding: var(--space-2) var(--space-3); color: var(--color-gray-600); font-size: var(--fs-body); line-height: 1.6; white-space: pre-wrap; background: var(--color-gray-50); border-radius: var(--radius-md); box-sizing: border-box; }
 </style>

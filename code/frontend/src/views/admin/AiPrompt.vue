@@ -50,8 +50,7 @@
           <div class="var-row">
             <template v-if="item.variables && item.variables.length">
               <span class="muted">可用变量：</span>
-              <el-tag v-for="v in item.variables" :key="v" size="small" class="mono var-tag"
-                      @click="insertVar(item, v)">{{ varText(v) }}</el-tag>
+              <el-tag v-for="v in item.variables" :key="v" size="small" class="mono var-tag" role="button" tabindex="0" @click="insertVar(item, v)" @keyup.enter="insertVar(item, v)" @keyup.space.prevent="insertVar(item, v)">{{ varText(v) }}</el-tag>
               <el-button link type="primary" size="small" @click="preview(item)">预览渲染结果</el-button>
             </template>
             <span v-else class="muted">该配置项无需占位符，直接编辑内容即可</span>
@@ -174,24 +173,18 @@ onMounted(load)
 </script>
 
 <style scoped>
-.scene-tabs :deep(.el-tabs__item) { font-size: 13px; }
-.tab-label { display: inline-flex; align-items: center; gap: 6px; }
-.tab-count {
-  font-size: 11px; color: #64748b; background: #f1f5f9;
-  border-radius: 8px; padding: 0 6px; line-height: 16px;
-}
-.scene-desc { font-size: 12px; color: #64748b; line-height: 1.7; margin: 2px 0 12px; }
-.cfg-card { border-radius: 10px; margin-bottom: 12px; }
-.cfg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.cfg-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.cfg-title .name { font-size: 15px; font-weight: 600; color: #0f172a; }
-.cfg-actions { display: flex; gap: 6px; flex-shrink: 0; }
-.desc { font-size: 12px; color: #64748b; margin: 8px 0 10px; line-height: 1.7; }
-.var-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.scene-tabs :deep(.el-tabs__item) { font-size: var(--fs-caption); }
+.tab-label { display: inline-flex; align-items: center; gap: var(--space-2); }
+.tab-count { padding: 0 6px; color: var(--color-gray-500); font-size: var(--fs-mini); line-height: 16px; background: var(--color-gray-100); border-radius: var(--radius-md); }
+.scene-desc { margin: 2px 0 var(--space-3); color: var(--color-gray-500); font-size: var(--fs-mini); line-height: 1.7; }
+.cfg-card { margin-bottom: var(--space-3); border-radius: var(--radius-lg); }
+.cfg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.cfg-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.cfg-title .name { color: var(--color-gray-950); font-size: var(--fs-body-lg); font-weight: 600; }
+.cfg-actions { display: flex; flex-shrink: 0; gap: var(--space-2); }
+.desc { margin: var(--space-2) 0 var(--space-3); color: var(--color-gray-500); font-size: var(--fs-mini); line-height: 1.7; }
+.var-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .var-tag { cursor: pointer; }
-.dirty { font-size: 11px; color: #d97706; background: #fffbeb; border: 1px solid #fde68a; border-radius: 4px; padding: 0 6px; }
-.block {
-  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-  padding: 12px; white-space: pre-wrap; line-height: 1.8; max-height: 420px; overflow: auto;
-}
+.dirty { padding: 0 6px; color: var(--color-warning); font-size: var(--fs-mini); background: var(--color-warning-bg); border: 1px solid var(--color-warning); border-radius: var(--radius-xs); }
+.block { max-height: 420px; padding: var(--space-3); overflow: auto; background: var(--color-gray-50); border: 1px solid var(--color-gray-200); border-radius: var(--radius-md); line-height: 1.8; white-space: pre-wrap; }
 </style>

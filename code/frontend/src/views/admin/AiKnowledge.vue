@@ -79,6 +79,7 @@
             <el-button link type="primary" :loading="row._syncing" @click="syncOne(row)">重建</el-button>
           </template>
         </el-table-column>
+        <template #empty><el-empty :image-size="96" description="暂无知识库商品" /></template>
       </el-table>
 
       <el-pagination v-if="total > 0" class="pager" background layout="prev, pager, next, total"
