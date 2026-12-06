@@ -10,38 +10,48 @@
     </el-card>
 
     <h2 class="section-title">热门商品</h2>
-    <el-row :gutter="16">
-      <el-col :xs="12" :sm="8" :md="6" v-for="p in hotProducts" :key="p.id">
-        <ProductCard @click="$router.push(`/products/${p.id}`)">
-          <template #media>
-            <el-image v-if="p.mainImage" :src="p.mainImage" fit="contain">
-              <template #error><div class="img-fallback"><el-icon><Picture /></el-icon></div></template>
-            </el-image>
-            <div v-else class="img-fallback"><el-icon><Picture /></el-icon></div>
-          </template>
-          <div class="p-name">{{ p.productName }}</div>
-          <div class="p-subtitle">{{ p.productTitle || p.brief }}</div>
-          <div class="p-bottom">
-            <div class="p-price"><span class="p-currency">¥</span><span class="p-value">{{ fmtPrice(p.price) }}</span></div>
-            <div class="p-side">
-              <span class="p-sales">已售 {{ p.sales }} 件</span>
-              <el-button class="add-btn" type="primary" circle aria-label="查看商品详情" @click.stop="$router.push(`/products/${p.id}`)">
-                <el-icon><ArrowRight /></el-icon>
-              </el-button>
+    <div class="grid-wrap" v-loading="loading">
+      <el-row :gutter="16">
+        <el-col :xs="12" :sm="8" :md="6" v-for="p in hotProducts" :key="p.id">
+          <ProductCard @click="$router.push(`/products/${p.id}`)">
+            <template #media>
+              <el-image v-if="p.mainImage" :src="p.mainImage" fit="contain">
+                <template #error><div class="img-fallback"><el-icon><Picture /></el-icon></div></template>
+              </el-image>
+              <div v-else class="img-fallback"><el-icon><Picture /></el-icon></div>
+            </template>
+            <div class="p-name">{{ p.productName }}</div>
+            <div class="p-subtitle">{{ p.productTitle || p.brief }}</div>
+            <div class="p-bottom">
+              <div class="p-price"><span class="p-currency">¥</span><span class="p-value">{{ fmtPrice(p.price) }}</span></div>
+              <div class="p-side">
+                <span class="p-sales">已售 {{ p.sales }} 件</span>
+                <el-button class="add-btn" type="primary" circle aria-label="查看商品详情" @click.stop="$router.push(`/products/${p.id}`)">
+                  <el-icon><ArrowRight /></el-icon>
+                </el-button>
+              </div>
             </div>
-          </div>
-        </ProductCard>
-      </el-col>
-    </el-row>
-    <el-empty v-if="!hotProducts.length" description="暂无推荐商品，换个分类看看" :image-size="96" />
+          </ProductCard>
+        </el-col>
+      </el-row>
+      <el-empty v-if="empty" description="暂无推荐商品" :image-size="96">
+        <el-button @click="$router.push('/products')">浏览全部商品</el-button>
+      </el-empty>
+      <div v-if="loadError" class="state-error">
+        <p>{{ loadError }}</p>
+        <el-button link type="primary" @click="loadHot">重新加载</el-button>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { getHotProducts } from '../api/product'
 
 const hotProducts = ref([])
+const loading = ref(false)
+const loadError = ref('')
 
 /** 与商品列表同一份价格写法，两个页面的价签才是同一种 */
 const fmtPrice = (v) => {
@@ -49,11 +59,23 @@ const fmtPrice = (v) => {
   return n.toLocaleString('zh-CN', { maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })
 }
 
-onMounted(async () => {
+/** 空态只在加载结束、没出错、确实没有数据时成立 */
+const empty = computed(() => !loading.value && !loadError.value && hotProducts.value.length === 0)
+
+async function loadHot() {
+  loading.value = true
+  loadError.value = ''
   try {
     hotProducts.value = await getHotProducts()
-  } catch (e) { /* 后端未实现时保持空 */ }
-})
+  } catch (e) {
+    hotProducts.value = []
+    loadError.value = '推荐商品加载失败，请检查网络后重试'
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadHot)
 </script>
 
 <style scoped>
@@ -68,4 +90,7 @@ onMounted(async () => {
 .banner-actions .el-button:not(.el-button--primary) { color: var(--color-nav-text-active); background: transparent; border-color: var(--color-nav-text-active); }
 .banner-actions .el-button:not(.el-button--primary):hover { background: var(--color-nav-item-hover-bg); }
 .section-title { margin: 0 0 var(--space-4); color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); font-weight: var(--fw-h1); }
+.grid-wrap { min-height: 420px; }
+.state-error { padding: 64px 0; text-align: center; }
+.state-error p { margin: 0 0 var(--space-2); color: var(--color-gray-500); font-size: var(--fs-caption); }
 </style>
