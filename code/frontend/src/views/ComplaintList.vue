@@ -46,7 +46,7 @@
           </template>
         </el-table-column>
         <template #empty>
-          <el-empty description="暂无咨询或投诉记录" :image-size="96" />
+          <el-empty description="还没有咨询或投诉" :image-size="96" />
         </template>
       </el-table>
       <el-pagination v-if="total > 0 && !loadError" class="pager" background layout="prev, pager, next, total"
@@ -54,7 +54,7 @@
     </el-card>
 
     <!-- 详情抽屉：规格与售后列表一致（el-drawer + el-descriptions） -->
-    <el-drawer v-model="detailDialog" title="咨询详情" size="480px">
+    <el-drawer v-model="detailDialog" :title="current?.type === 1 ? '投诉详情' : '咨询详情'" size="480px">
       <div v-if="current" class="detail">
         <el-descriptions :column="1" border>
           <el-descriptions-item label="店铺">{{ current.shopName }}</el-descriptions-item>
