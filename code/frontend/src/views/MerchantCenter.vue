@@ -5,23 +5,13 @@
       <div v-show="activeTab === 'shop'">
         <div class="page-header">
           <h1>店铺设置</h1>
-          <p>维护店铺资料与展示信息</p>
         </div>
-        <el-descriptions :column="2" border v-if="shop">
+        <el-descriptions :column="3" border v-if="shop">
             <el-descriptions-item label="店铺名称">{{ shop.shopName }}</el-descriptions-item>
             <el-descriptions-item label="状态">
               <StatusTag :type="shop.status === 1 ? 'success' : 'danger'">{{ shop.status === 1 ? '正常' : '冻结' }}</StatusTag>
             </el-descriptions-item>
-            <el-descriptions-item label="店铺Logo">
-              <el-image v-if="shop.shopLogo" :src="shop.shopLogo" fit="cover" class="shop-img" :preview-src-list="[shop.shopLogo]" preview-teleported />
-              <span v-else class="empty-text">未设置</span>
-            </el-descriptions-item>
-            <el-descriptions-item label="店铺横幅">
-              <el-image v-if="shop.shopBanner" :src="shop.shopBanner" fit="cover" class="shop-img" :preview-src-list="[shop.shopBanner]" preview-teleported />
-              <span v-else class="empty-text">未设置</span>
-            </el-descriptions-item>
-            <el-descriptions-item label="店铺简介" :span="2">{{ shop.shopIntro || '暂无简介' }}</el-descriptions-item>
-            <el-descriptions-item label="开店时间" :span="2">{{ shop.createdTime?.replace('T', ' ') }}</el-descriptions-item>
+            <el-descriptions-item label="开店时间">{{ fmtTime(shop.createdTime) }}</el-descriptions-item>
           </el-descriptions>
 
           <el-divider content-position="left">编辑店铺</el-divider>
@@ -30,10 +20,16 @@
               <el-input v-model="shopForm.shopName" maxlength="50" />
             </el-form-item>
             <el-form-item label="店铺Logo URL">
-              <el-input v-model="shopForm.shopLogo" placeholder="https://..." />
+              <div class="url-field">
+                <el-input v-model="shopForm.shopLogo" placeholder="https://..." />
+                <FallbackImage :src="shopForm.shopLogo" fit="cover" class="logo-preview" />
+              </div>
             </el-form-item>
             <el-form-item label="店铺横幅 URL">
-              <el-input v-model="shopForm.shopBanner" placeholder="https://..." />
+              <div class="url-field">
+                <el-input v-model="shopForm.shopBanner" placeholder="https://..." />
+                <FallbackImage :src="shopForm.shopBanner" fit="cover" class="banner-preview" />
+              </div>
             </el-form-item>
             <el-form-item label="店铺简介">
               <el-input v-model="shopForm.shopIntro" type="textarea" :rows="3" maxlength="500" />
@@ -48,7 +44,6 @@
         <div v-show="activeTab === 'products'">
           <div class="page-header">
             <h1>商品管理</h1>
-            <p>管理商品信息、库存与上下架状态</p>
           </div>
           <FilterBar>
             <el-radio-group v-model="productStatus" @change="loadProducts">
@@ -80,7 +75,7 @@
               </template>
             </el-table-column>
             <el-table-column prop="price" label="售价" width="90">
-              <template #default="{ row }">¥{{ row.price }}</template>
+              <template #default="{ row }">¥{{ money(row.price) }}</template>
             </el-table-column>
             <el-table-column prop="stock" label="库存" width="80" />
             <el-table-column prop="sales" label="销量" width="80" />
@@ -110,7 +105,6 @@
         <div v-show="activeTab === 'orders'">
           <div class="page-header">
             <h1>订单管理</h1>
-            <p>查看订单信息并处理待发货订单</p>
           </div>
           <FilterBar>
             <el-radio-group v-model="orderStatus" @change="loadOrders">
@@ -137,14 +131,14 @@
                   <FallbackImage :src="row.firstImage" fit="cover" class="order-img" />
                   <div>
                     <div class="order-no">{{ row.orderNo }}</div>
-                    <div class="order-time">{{ row.createdTime?.replace('T', ' ') }}</div>
+                    <div class="order-time">{{ fmtTime(row.createdTime) }}</div>
                   </div>
                 </div>
               </template>
             </el-table-column>
             <el-table-column prop="itemCount" label="件数" width="70" />
             <el-table-column prop="payAmount" label="实付" width="100">
-              <template #default="{ row }">¥{{ row.payAmount }}</template>
+              <template #default="{ row }">¥{{ money(row.payAmount) }}</template>
             </el-table-column>
             <el-table-column label="收货人" min-width="150">
               <template #default="{ row }">
@@ -174,7 +168,6 @@
         <div v-show="activeTab === 'stats'">
           <div class="page-header">
             <h1>经营统计</h1>
-            <p>查看店铺销售表现与热销商品</p>
           </div>
           <div v-if="statsError" class="state-error">
             <p>{{ statsError }}</p>
@@ -183,13 +176,13 @@
           <div v-else v-loading="statsLoading">
           <el-row :gutter="16">
             <el-col :xs="12" :sm="12" :md="12" :lg="6">
-              <StatCard label="累计销量(件)" :value="stats.totalSales || 0" icon="Goods" />
+              <StatCard label="累计销量（件）" :value="stats.totalSales || 0" icon="Goods" />
             </el-col>
             <el-col :xs="12" :sm="12" :md="12" :lg="6">
-              <StatCard label="累计销售额(¥)" :value="stats.totalAmount || 0" :precision="2" icon="Money" />
+              <StatCard label="累计销售额（元）" :value="stats.totalAmount || 0" :precision="2" icon="Money" />
             </el-col>
             <el-col :xs="12" :sm="12" :md="12" :lg="6">
-              <StatCard label="今日销售额(¥)" :value="stats.todayAmount || 0" :precision="2" icon="TrendCharts" />
+              <StatCard label="今日销售额（元）" :value="stats.todayAmount || 0" :precision="2" icon="TrendCharts" />
             </el-col>
             <el-col :xs="12" :sm="12" :md="12" :lg="6">
               <StatCard label="待发货订单" :value="stats.pendingShipCount || 0" icon="Van" />
@@ -200,8 +193,8 @@
             <el-table :data="stats.topProducts">
               <el-table-column prop="productName" label="商品" min-width="200" />
               <el-table-column prop="sales" label="销量" width="100" />
-              <el-table-column prop="amount" label="销售额(¥)" width="140">
-                <template #default="{ row }">¥{{ row.amount }}</template>
+              <el-table-column prop="amount" label="销售额（元）" width="140">
+                <template #default="{ row }">¥{{ money(row.amount) }}</template>
               </el-table-column>
             </el-table>
           </el-card>
@@ -213,7 +206,6 @@
         <div v-show="activeTab === 'complaints'">
           <div class="page-header">
             <h1>客户咨询/投诉</h1>
-            <p>查看客户反馈并及时回复</p>
           </div>
           <FilterBar>
             <el-radio-group v-model="cpStatus" @change="loadComplaints">
@@ -234,7 +226,7 @@
             <el-table-column label="关联订单" min-width="150">
               <template #default="{ row }">
                 <div class="mono-text">{{ row.orderNo || '—' }}</div>
-                <div class="empty-text">{{ row.createdTime?.replace('T', ' ') }}</div>
+                <div class="empty-text">{{ fmtTime(row.createdTime) }}</div>
               </template>
             </el-table-column>
             <el-table-column label="类型" width="80">
@@ -275,7 +267,6 @@
         <div v-show="activeTab === 'aftersales'">
           <div class="page-header">
             <h1>售后管理</h1>
-            <p>处理退款退货申请与售后状态</p>
           </div>
           <FilterBar>
             <el-radio-group v-model="asStatus" @change="loadAfterSales">
@@ -299,7 +290,7 @@
             <el-table-column label="售后单" min-width="160">
               <template #default="{ row }">
                 <div class="mono-text">{{ row.afterSaleNo }}</div>
-                <div class="empty-text">{{ row.createdTime?.replace('T', ' ') }}</div>
+                <div class="empty-text">{{ fmtTime(row.createdTime) }}</div>
               </template>
             </el-table-column>
             <el-table-column label="商品" min-width="140">
@@ -316,7 +307,7 @@
             <el-table-column label="类型" width="85">
               <template #default="{ row }">
                 <div>{{ asTypeText(row.type) }}</div>
-                <div class="empty-text">¥{{ row.amount }}</div>
+                <div class="empty-text">¥{{ money(row.amount) }}</div>
               </template>
             </el-table-column>
             <el-table-column prop="reason" label="原因" min-width="70" show-overflow-tooltip />
@@ -392,9 +383,11 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="关键词/标签">
+        <el-form-item label="关键词">
           <el-input v-model="productForm.keywords" placeholder="逗号分隔（选填）" />
-          <el-input v-model="productForm.tags" placeholder="标签，逗号分隔（选填）" class="mt8" />
+        </el-form-item>
+        <el-form-item label="标签">
+          <el-input v-model="productForm.tags" placeholder="逗号分隔（选填）" />
         </el-form-item>
         <el-form-item label="商品简介">
           <el-input v-model="productForm.brief" type="textarea" :rows="2" maxlength="500" />
@@ -557,6 +550,14 @@ const productForm = ref(emptyProductForm())
 
 const statusMap = { 0: '草稿', 1: '已上架', 2: '已下架' }
 const statusText = (s) => statusMap[s] || '未知'
+
+/** 金额统一两位小数，配 tabular-nums 成列 */
+const money = (v) => Number(v || 0).toFixed(2)
+/** 时间统一到分钟：2026-12-06T10:20:30 → 2026-12-06 10:20 */
+function fmtTime(t) {
+  if (!t) return ''
+  return String(t).replace('T', ' ').slice(0, 16)
+}
 
 function emptyProductForm() {
   return {
@@ -767,7 +768,7 @@ async function loadAfterSales() {
 async function agreeAfterSale(row) {
   try {
     await ElMessageBox.confirm(
-      `同意后立即退款 ¥${row.amount} 给买家，售后单结束且无法撤回。`,
+      `同意后立即退款 ¥${money(row.amount)} 给买家，售后单结束且无法撤回。`,
       '同意售后并退款',
       { type: 'warning', confirmButtonText: '同意并退款', cancelButtonText: '再核对一下' }
     )
@@ -900,22 +901,23 @@ onMounted(() => {
 
 <style scoped>
 .merchant-page { width: 100%; }
-.page-header { margin-bottom: var(--space-5); }
-.page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-title); line-height: var(--lh-title); font-weight: 600; }
-.page-header p { margin: var(--space-2) 0 0; color: var(--color-gray-500); font-size: var(--fs-body); line-height: 1.5; }
-.shop-img { width: 120px; height: 80px; border-radius: var(--radius-md); }
+.page-header { margin-bottom: var(--space-4); }
+.page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); font-weight: var(--fw-h1); }
+.url-field { display: flex; align-items: center; gap: var(--space-3); width: 100%; }
+.url-field :deep(.el-input) { flex: 1; }
+.logo-preview { width: 44px; height: 44px; flex: none; border: 1px solid var(--color-gray-200); border-radius: var(--radius-md); }
+.banner-preview { width: 120px; height: 44px; flex: none; border: 1px solid var(--color-gray-200); border-radius: var(--radius-md); }
 .empty-text { color: var(--color-gray-400); font-size: var(--fs-mini); }
 .right { margin-left: auto; }
 .prod-cell { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.mono-text { font-family: Consolas, Menlo, monospace; font-size: var(--fs-mini); white-space: nowrap; }
-.prod-img { width: 36px; height: 36px; flex: none; border-radius: var(--radius-md); }
+.mono-text { color: var(--color-gray-700); font-size: var(--fs-mini); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prod-img { width: 48px; height: 48px; flex: none; border-radius: var(--radius-md); }
 .order-cell { display: flex; align-items: center; gap: var(--space-3); }
-.order-img { width: 52px; height: 52px; flex: none; border-radius: var(--radius-md); }
+.order-img { width: 48px; height: 48px; flex: none; border-radius: var(--radius-md); }
 .order-no { font-weight: 600; }
 .order-time, .order-addr { margin-top: 2px; color: var(--color-gray-400); font-size: var(--fs-mini); }
 .pager { margin-top: var(--space-4); justify-content: flex-end; }
 .block { margin-top: var(--space-4); }
-.mt8 { margin-top: var(--space-2); }
 .line-box { width: 100%; }
 .line-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
 .line-w1 { width: 200px; }
