@@ -3,7 +3,7 @@
     <div class="ai-head">
       <div>
         <h3>商品知识库</h3>
-        <p>导购可检索的知识全部来自这里：商品基础信息 + 参数属性。向量化后写入 Redis（product:embedding:{id}，TTL 7 天），供 Embedding 召回使用。</p>
+        <p>导购可检索的知识全部来自这里：商品基础信息 + 参数属性。向量化后写入 Redis（product:embedding:{id}，默认 TTL 30 天，由巡检任务自动续期），供 Embedding 召回使用。</p>
       </div>
       <div class="head-actions">
         <el-button :loading="syncing" @click="refreshAll">刷新</el-button>
@@ -15,7 +15,7 @@
       <div class="stat-box">
         <div class="label">知识库商品</div>
         <div class="value">{{ total }}<small>件</small></div>
-        <div class="hint">上架与下架商品均参与建库</div>
+        <div class="hint">仅在售商品参与建库，与召回候选集一致</div>
       </div>
       <div class="stat-box">
         <div class="label">已建立向量</div>

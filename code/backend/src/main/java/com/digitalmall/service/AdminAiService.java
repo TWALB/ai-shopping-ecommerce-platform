@@ -60,10 +60,17 @@ public class AdminAiService {
 
     // ==================== 一、商品知识库 ====================
 
-    /** 商品知识库列表：切片数、向量状态、知识文本长度（支持按同步状态过滤） */
+    /**
+     * 商品知识库列表：切片数、向量状态、知识文本长度（支持按同步状态过滤）。
+     *
+     * <p>只列在售商品，与 {@code syncKnowledge} 的建库口径保持一致：下架商品不建向量，
+     * 若在这里也列出来，它们会永远停留在「未同步」，把「待同步」计数顶住、看起来像建库失败。
+     * 下架后残留的向量键由「全量重建」统一清除。
+     */
     public PageResult<AdminAiVO.KnowledgeProduct> knowledgeProducts(String keyword, Boolean vectorized,
                                                                    long pageNum, long pageSize) {
         List<Product> all = productMapper.selectList(Wrappers.<Product>lambdaQuery()
+                .eq(Product::getStatus, 1)
                 .like(hasText(keyword), Product::getProductName, keyword)
                 .orderByDesc(Product::getId));
         Map<Long, String> cats = categoryNames();
@@ -122,11 +129,13 @@ public class AdminAiService {
 
     // ==================== 二、商品知识切片 ====================
 
-    /** 指定商品的切片明细；productId 为空时返回全部商品（截断到 200 条） */
+    /** 指定商品的切片明细；productId 为空时返回全部在售商品（截断到 200 条） */
     public List<AdminAiVO.Chunk> chunks(Long productId) {
         List<Product> products;
         if (productId == null) {
-            products = productMapper.selectList(Wrappers.<Product>lambdaQuery().orderByDesc(Product::getSales));
+            products = productMapper.selectList(Wrappers.<Product>lambdaQuery()
+                    .eq(Product::getStatus, 1)
+                    .orderByDesc(Product::getSales));
         } else {
             Product one = productMapper.selectById(productId);
             products = one == null ? List.of() : List.of(one);
@@ -145,9 +154,11 @@ public class AdminAiService {
         return list.size() > 200 ? list.subList(0, 200) : list;
     }
 
-    /** 切片概览：每个商品的切片数与文本长度 */
+    /** 切片概览：每个商品的切片数与文本长度（同样只统计在售商品，避免「已建向量数」混入下架残留键） */
     public List<Map<String, Object>> chunkSummary() {
-        List<Product> all = productMapper.selectList(Wrappers.<Product>lambdaQuery().orderByDesc(Product::getSales));
+        List<Product> all = productMapper.selectList(Wrappers.<Product>lambdaQuery()
+                .eq(Product::getStatus, 1)
+                .orderByDesc(Product::getSales));
         Map<Long, List<ProductAttr>> attrs = attrsOf(all.stream().map(Product::getId).collect(Collectors.toList()));
         Set<Long> vecIds = retrievalService.vectorizedIds();
         List<Map<String, Object>> list = new ArrayList<>();
