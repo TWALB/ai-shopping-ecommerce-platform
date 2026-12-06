@@ -222,20 +222,6 @@ onMounted(async () => {
 .sort-item:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--radius-xs); }
 .sort-caret { font-size: 12px; }
 
-/* 卡片内：图兜底、副行等高、价格右侧的销量与入口 */
-.img-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  color: var(--color-gray-300);
-  font-size: 32px;
-}
-.p-subtitle { min-height: 18px; }
-.p-side { display: flex; align-items: center; gap: var(--space-2); }
-.p-sales { color: var(--color-gray-400); font-size: var(--fs-mini); font-variant-numeric: tabular-nums; }
-
 .pager { margin-top: var(--space-4); }
 
 /* 网格容器留出最小高度：加载时页面不塌，空态与错误态也有地方落 */

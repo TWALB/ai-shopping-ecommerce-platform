@@ -13,14 +13,22 @@
     <el-row :gutter="16">
       <el-col :xs="12" :sm="8" :md="6" v-for="p in hotProducts" :key="p.id">
         <ProductCard @click="$router.push(`/products/${p.id}`)">
-          <template #media><el-image :src="p.mainImage || placeholder" fit="contain" /></template>
+          <template #media>
+            <el-image v-if="p.mainImage" :src="p.mainImage" fit="contain">
+              <template #error><div class="img-fallback"><el-icon><Picture /></el-icon></div></template>
+            </el-image>
+            <div v-else class="img-fallback"><el-icon><Picture /></el-icon></div>
+          </template>
           <div class="p-name">{{ p.productName }}</div>
-          <div class="p-subtitle">{{ p.productTitle || p.brief || `已售 ${p.sales} 件` }}</div>
+          <div class="p-subtitle">{{ p.productTitle || p.brief }}</div>
           <div class="p-bottom">
-            <div class="p-price"><span class="p-currency">¥</span><span class="p-value">{{ p.price }}</span></div>
-            <el-button class="add-btn" type="primary" circle aria-label="查看商品并加购" @click.stop="$router.push(`/products/${p.id}`)">
-              <el-icon><ShoppingCart /></el-icon>
-            </el-button>
+            <div class="p-price"><span class="p-currency">¥</span><span class="p-value">{{ fmtPrice(p.price) }}</span></div>
+            <div class="p-side">
+              <span class="p-sales">已售 {{ p.sales }} 件</span>
+              <el-button class="add-btn" type="primary" circle aria-label="查看商品详情" @click.stop="$router.push(`/products/${p.id}`)">
+                <el-icon><ArrowRight /></el-icon>
+              </el-button>
+            </div>
           </div>
         </ProductCard>
       </el-col>
@@ -34,7 +42,12 @@ import { ref, onMounted } from 'vue'
 import { getHotProducts } from '../api/product'
 
 const hotProducts = ref([])
-const placeholder = 'https://via.placeholder.com/300'
+
+/** 与商品列表同一份价格写法，两个页面的价签才是同一种 */
+const fmtPrice = (v) => {
+  const n = Number(v || 0)
+  return n.toLocaleString('zh-CN', { maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })
+}
 
 onMounted(async () => {
   try {
