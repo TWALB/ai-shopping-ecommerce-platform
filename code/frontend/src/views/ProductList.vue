@@ -40,26 +40,38 @@
     </div>
 
     <!-- 商品网格 -->
-    <el-row :gutter="16">
-      <el-col :xs="12" :sm="8" :md="6" v-for="p in products" :key="p.id">
-        <ProductCard @click="$router.push(`/products/${p.id}`)">
-          <template #media><el-image :src="p.mainImage || placeholder" fit="contain" /></template>
-          <div class="p-name">{{ p.productName }}</div>
-          <div class="p-subtitle">{{ p.productTitle || p.brief || `已售 ${p.sales} 件` }}</div>
-          <div class="p-bottom">
-            <div class="p-price"><span class="p-currency">¥</span><span class="p-value">{{ p.price }}</span></div>
-            <el-button class="add-btn" type="primary" circle aria-label="查看商品并加购" @click.stop="$router.push(`/products/${p.id}`)">
-              <el-icon><ShoppingCart /></el-icon>
-            </el-button>
-          </div>
-        </ProductCard>
-      </el-col>
-    </el-row>
-    <el-empty v-if="!products.length" description="没有找到符合条件的商品" :image-size="96" />
+    <div class="grid-wrap" v-loading="loading">
+      <el-row :gutter="16">
+        <el-col :xs="12" :sm="8" :md="6" v-for="p in products" :key="p.id">
+          <ProductCard @click="$router.push(`/products/${p.id}`)">
+            <template #media><el-image :src="p.mainImage || placeholder" fit="contain" /></template>
+            <div class="p-name">{{ p.productName }}</div>
+            <div class="p-subtitle">{{ p.productTitle || p.brief || `已售 ${p.sales} 件` }}</div>
+            <div class="p-bottom">
+              <div class="p-price"><span class="p-currency">¥</span><span class="p-value">{{ p.price }}</span></div>
+              <el-button class="add-btn" type="primary" circle aria-label="查看商品并加购" @click.stop="$router.push(`/products/${p.id}`)">
+                <el-icon><ShoppingCart /></el-icon>
+              </el-button>
+            </div>
+          </ProductCard>
+        </el-col>
+      </el-row>
 
-    <el-pagination v-if="total > 0" class="pager" background layout="total, prev, pager, next"
+      <!-- 空态：只在加载结束、且没有出错时出现，给一个回到全量的出口 -->
+      <el-empty v-if="empty" description="没有找到符合条件的商品" :image-size="96">
+        <el-button @click="resetFilters">清空筛选条件</el-button>
+      </el-empty>
+
+      <!-- 错误态：说清楚是加载失败，不要冒充「没有商品」 -->
+      <div v-if="loadError" class="state-error">
+        <p>{{ loadError }}</p>
+        <el-button link type="primary" @click="load">重新加载</el-button>
+      </div>
+    </div>
+
+    <el-pagination v-if="total > 0 && !loadError" class="pager" background layout="total, prev, pager, next"
                    :total="total" :page-size="query.pageSize" v-model:current-page="query.pageNum"
-                   @current-change="search" />
+                   @current-change="load" />
   </div>
 </template>
 
@@ -71,6 +83,8 @@ const products = ref([])
 const categories = ref([])
 const brands = ref([])
 const total = ref(0)
+const loading = ref(false)
+const loadError = ref('')
 const placeholder = 'https://via.placeholder.com/300'
 const query = ref({ keyword: '', categoryId: null, brandId: null, minPrice: null, maxPrice: null, sortBy: 'comprehensive', pageNum: 1, pageSize: 12 })
 
@@ -104,7 +118,15 @@ function resetFilters() {
   search()
 }
 
-async function search() {
+/** 重新查条件：任何改变筛选/排序的动作都从第一页开始，避免停在不存在的页码 */
+function search() {
+  query.value.pageNum = 1
+  load()
+}
+
+async function load() {
+  loading.value = true
+  loadError.value = ''
   try {
     const params = {
       keyword: query.value.keyword || undefined,
@@ -122,8 +144,17 @@ async function search() {
     const data = await getProductPage(params)
     products.value = data.list || []
     total.value = data.total || 0
-  } catch (e) { /* 后端未实现时保持空 */ }
+  } catch (e) {
+    products.value = []
+    total.value = 0
+    loadError.value = '商品加载失败，请检查网络后重试'
+  } finally {
+    loading.value = false
+  }
 }
+
+/** 空态只在「加载完、没出错、真的没有数据」时成立，首次进入不会先闪一下空 */
+const empty = computed(() => !loading.value && !loadError.value && products.value.length === 0)
 
 onMounted(async () => {
   search()
@@ -179,6 +210,11 @@ onMounted(async () => {
 .sort-caret { font-size: 12px; }
 
 .pager { margin-top: var(--space-4); }
+
+/* 网格容器留出最小高度：加载时页面不塌，空态与错误态也有地方落 */
+.grid-wrap { min-height: 420px; }
+.state-error { padding: 64px 0; text-align: center; }
+.state-error p { margin: 0 0 var(--space-2); color: var(--color-gray-500); font-size: var(--fs-caption); }
 
 @media (max-width: 767px) {
   .keyword-input { flex: 1 1 100%; width: 100%; }
