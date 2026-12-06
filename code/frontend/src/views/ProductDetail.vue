@@ -1,5 +1,20 @@
 <template>
-  <div v-if="detail" class="detail-page">
+  <div class="detail-page">
+    <!-- 加载：骨架而不是白屏 -->
+    <div v-if="loading" class="state-loading">
+      <el-skeleton :rows="8" animated />
+    </div>
+
+    <!-- 失败：说清楚是加载失败，并给出两条出路 -->
+    <div v-else-if="loadError" class="state-error">
+      <p>{{ loadError }}</p>
+      <div class="state-actions">
+        <el-button @click="load">重新加载</el-button>
+        <el-button link type="primary" @click="$router.push('/products')">浏览全部商品</el-button>
+      </div>
+    </div>
+
+    <template v-else-if="detail">
     <el-row :gutter="24">
       <!-- 左：图片区 -->
       <el-col :span="10">
@@ -81,7 +96,11 @@
         <span class="score">物流均分 {{ detail.commentSummary.avgLogisticsScore?.toFixed(1) }}</span>
       </template>
 
-      <el-empty v-if="!comments.length" description="暂无评价，购买后记得回来评价哦" :image-size="96" />
+      <div v-if="commentsError" class="comments-error">
+        <p>评价加载失败</p>
+        <el-button link type="primary" @click="loadComments">重新加载</el-button>
+      </div>
+      <el-empty v-else-if="!comments.length" description="暂无评价" :image-size="96" />
 
       <div class="comment" v-for="c in comments" :key="c.id">
         <div class="c-head">
@@ -128,6 +147,7 @@
     </el-dialog>
 
     <el-button class="back-btn" @click="$router.back()">← 返回</el-button>
+    </template>
   </div>
 </template>
 
@@ -143,6 +163,8 @@ import { createComplaint } from '../api/complaint'
 const route = useRoute()
 const router = useRouter()
 const detail = ref(null)
+const loading = ref(true)
+const loadError = ref('')
 const activeImage = ref('')
 const selectedSkuId = ref(null)
 const quantity = ref(1)
@@ -151,6 +173,7 @@ const comments = ref([])
 const commentTotal = ref(0)
 const commentPageNum = ref(1)
 const commentPageSize = 5
+const commentsError = ref(false)
 
 /** 图集 = 主图 + 详情图，去重去空；第一张就是主图，点哪张都切到主位 */
 const gallery = computed(() => {
@@ -169,18 +192,32 @@ const maxStock = computed(() => {
 })
 
 async function load() {
-  detail.value = await getProductDetail(route.params.id)
-  if (detail.value.skus.length) selectedSkuId.value = detail.value.skus[0].id
-  activeImage.value = gallery.value[0] || ''
-  loadComments()
+  loading.value = true
+  loadError.value = ''
+  try {
+    detail.value = await getProductDetail(route.params.id)
+    if (detail.value.skus.length) selectedSkuId.value = detail.value.skus[0].id
+    activeImage.value = gallery.value[0] || ''
+    loadComments()
+  } catch (e) {
+    detail.value = null
+    loadError.value = '商品加载失败，可能已下架或链接失效'
+  } finally {
+    loading.value = false
+  }
 }
 
 async function loadComments() {
+  commentsError.value = false
   try {
     const data = await getProductComments(route.params.id, { pageNum: commentPageNum.value, pageSize: commentPageSize })
     comments.value = data.list || []
     commentTotal.value = data.total || 0
-  } catch (e) { /* 忽略 */ }
+  } catch (e) {
+    comments.value = []
+    commentTotal.value = 0
+    commentsError.value = true
+  }
 }
 
 async function addCart() {
@@ -244,6 +281,14 @@ onMounted(load)
 
 <style scoped>
 .detail-page { max-width: var(--content-max-mall); margin: 0 auto; }
+
+/* 三态：骨架 / 失败 / 内容 */
+.state-loading { padding: var(--space-6); background: var(--color-surface); border-radius: var(--radius-lg); }
+.state-error { min-height: 320px; padding: 96px var(--space-6); text-align: center; }
+.state-error p { margin: 0 0 var(--space-4); color: var(--color-gray-500); font-size: var(--fs-body); }
+.state-actions { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
+.comments-error { padding: var(--space-8) 0; text-align: center; }
+.comments-error p { margin: 0 0 var(--space-2); color: var(--color-gray-500); font-size: var(--fs-caption); }
 .main-img { width: 100%; height: 380px; background: linear-gradient(180deg, var(--color-surface), var(--color-product-image-bg-end)); border: 1px solid var(--color-gray-100); border-radius: var(--radius-lg); }
 .thumb-row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 /* 缩略图是真的能点：点哪张，主图换成哪张，选中态用主色描边而不是填色 */
