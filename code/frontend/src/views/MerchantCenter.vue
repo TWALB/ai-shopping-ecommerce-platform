@@ -19,15 +19,15 @@
             <el-form-item label="店铺名称">
               <el-input v-model="shopForm.shopName" maxlength="50" />
             </el-form-item>
-            <el-form-item label="店铺Logo URL">
+            <el-form-item label="店铺 Logo">
               <div class="url-field">
-                <el-input v-model="shopForm.shopLogo" placeholder="https://..." />
+                <el-input v-model="shopForm.shopLogo" placeholder="图片地址（http 开头）" />
                 <FallbackImage :src="shopForm.shopLogo" fit="cover" class="logo-preview" />
               </div>
             </el-form-item>
-            <el-form-item label="店铺横幅 URL">
+            <el-form-item label="店铺横幅">
               <div class="url-field">
-                <el-input v-model="shopForm.shopBanner" placeholder="https://..." />
+                <el-input v-model="shopForm.shopBanner" placeholder="图片地址（http 开头）" />
                 <FallbackImage :src="shopForm.shopBanner" fit="cover" class="banner-preview" />
               </div>
             </el-form-item>
@@ -52,7 +52,7 @@
               <el-radio-button :value="1">已上架</el-radio-button>
               <el-radio-button :value="2">已下架</el-radio-button>
             </el-radio-group>
-            <el-button type="primary" class="right" @click="openProductDialog()">+ 发布商品</el-button>
+            <el-button type="primary" class="right" @click="openProductDialog()"><el-icon><Plus /></el-icon>发布商品</el-button>
           </FilterBar>
 
           <div v-if="productError" class="state-error">
@@ -363,8 +363,8 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="主图URL">
-          <el-input v-model="productForm.mainImage" placeholder="https://..." />
+        <el-form-item label="主图地址">
+          <el-input v-model="productForm.mainImage" placeholder="图片地址（http 开头）" />
         </el-form-item>
         <el-row :gutter="12">
           <el-col :span="8">
@@ -400,10 +400,10 @@
               <el-input v-model="sku.skuName" placeholder="规格名（如 曜石黑/256G）" class="line-w1" />
               <el-input-number v-model="sku.price" :min="0" :precision="2" placeholder="价格" class="line-w2" />
               <el-input-number v-model="sku.stock" :min="0" placeholder="库存" class="line-w2" />
-              <el-input v-model="sku.skuImage" placeholder="图片URL（选填）" class="line-w3" />
+              <el-input v-model="sku.skuImage" placeholder="规格图地址（选填）" class="line-w3" />
               <el-button type="danger" link @click="productForm.skus.splice(i, 1)">删除</el-button>
             </div>
-            <el-button size="small" @click="productForm.skus.push({ skuName: '', price: null, stock: 0, skuImage: '' })">+ 添加规格</el-button>
+            <el-button size="small" @click="productForm.skus.push({ skuName: '', price: null, stock: 0, skuImage: '' })"><el-icon><Plus /></el-icon>添加规格</el-button>
           </div>
         </el-form-item>
 
@@ -415,7 +415,7 @@
               <el-input v-model="attr.attrValue" placeholder="参数值（如 6.7英寸）" class="line-w3" />
               <el-button type="danger" link @click="productForm.attrs.splice(i, 1)">删除</el-button>
             </div>
-            <el-button size="small" @click="productForm.attrs.push({ attrName: '', attrValue: '' })">+ 添加参数</el-button>
+            <el-button size="small" @click="productForm.attrs.push({ attrName: '', attrValue: '' })"><el-icon><Plus /></el-icon>添加参数</el-button>
           </div>
         </el-form-item>
 
@@ -423,14 +423,14 @@
         <el-form-item label="轮播/详情图">
           <div class="line-box">
             <div v-for="(img, i) in productForm.images" :key="i" class="line-row">
-              <el-input v-model="img.imageUrl" placeholder="图片URL" class="line-w3" />
+              <el-input v-model="img.imageUrl" placeholder="图片地址" class="line-w3" />
               <el-select v-model="img.imageType" class="line-w2">
                 <el-option :value="0" label="轮播图" />
                 <el-option :value="1" label="详情图" />
               </el-select>
               <el-button type="danger" link @click="productForm.images.splice(i, 1)">删除</el-button>
             </div>
-            <el-button size="small" @click="productForm.images.push({ imageUrl: '', imageType: 0 })">+ 添加图片</el-button>
+            <el-button size="small" @click="productForm.images.push({ imageUrl: '', imageType: 0 })"><el-icon><Plus /></el-icon>添加图片</el-button>
           </div>
         </el-form-item>
       </el-form>
@@ -442,7 +442,7 @@
 
     <!-- 售后拒绝弹窗 -->
     <el-dialog v-model="rejectDialog" title="拒绝售后" width="460px">
-      <el-form label-width="90px">
+      <el-form label-width="100px">
         <el-form-item label="售后单号">{{ rejectRow?.afterSaleNo }}</el-form-item>
         <el-form-item label="拒绝原因" required>
           <el-input v-model="rejectReason" type="textarea" :rows="3" maxlength="200" show-word-limit
@@ -456,15 +456,15 @@
     </el-dialog>
 
     <!-- 回复咨询/投诉弹窗 -->
-    <el-dialog v-model="replyDialog" title="回复客户" width="460px">
-      <el-form label-width="72px">
+    <el-dialog v-model="replyDialog" title="回复客户反馈" width="460px">
+      <el-form label-width="100px">
         <el-form-item label="客户">{{ replyRow?.username }}</el-form-item>
         <el-form-item label="内容">
           <div class="cp-quote">{{ replyRow?.content }}</div>
         </el-form-item>
         <el-form-item label="回复" required>
           <el-input v-model="replyContent" type="textarea" :rows="4" maxlength="1000" show-word-limit
-                    placeholder="请输入回复内容，提交后状态变为「已回复」" />
+                    placeholder="回复会展示给买家" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -475,12 +475,12 @@
 
     <!-- 发货弹窗 -->
     <el-dialog v-model="deliverDialog" title="订单发货" width="460px">
-      <el-form :model="deliverForm" label-width="90px">
+      <el-form :model="deliverForm" label-width="100px">
         <el-form-item label="物流公司" required>
           <el-input v-model="deliverForm.companyName" placeholder="如 顺丰速运" />
         </el-form-item>
         <el-form-item label="物流单号" required>
-          <el-input v-model="deliverForm.logisticsNo" placeholder="请输入物流单号" />
+          <el-input v-model="deliverForm.logisticsNo" placeholder="粘贴快递单号" />
         </el-form-item>
       </el-form>
       <template #footer>
