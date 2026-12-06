@@ -4,7 +4,7 @@
       <h1>我的咨询与投诉</h1>
       <p>查看咨询与投诉处理进度</p>
     </div>
-    <el-card shadow="never">
+    <el-card>
       <template #header>
         <div class="head">
           <span class="title">咨询与投诉记录</span>
@@ -21,9 +21,7 @@
       <el-table :data="list" v-loading="loading">
         <el-table-column prop="shopName" label="店铺" min-width="120" show-overflow-tooltip />
         <el-table-column label="类型" width="80">
-          <template #default="{ row }">
-            <el-tag :type="row.type === 1 ? 'danger' : 'info'" size="small">{{ typeText(row.type) }}</el-tag>
-          </template>
+          <template #default="{ row }">{{ typeText(row.type) }}</template>
         </el-table-column>
         <el-table-column prop="content" label="内容" min-width="200" show-overflow-tooltip />
         <el-table-column label="关联订单" min-width="150" show-overflow-tooltip>
