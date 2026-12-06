@@ -14,6 +14,7 @@ import ProductCard from './components/ProductCard.vue'
 import StatusTag from './components/StatusTag.vue'
 import StatCard from './components/StatCard.vue'
 import FilterBar from './components/FilterBar.vue'
+import FallbackImage from './components/FallbackImage.vue'
 
 const app = createApp(App)
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
@@ -25,5 +26,6 @@ app.component('ProductCard', ProductCard)
 app.component('StatusTag', StatusTag)
 app.component('StatCard', StatCard)
 app.component('FilterBar', FilterBar)
+app.component('FallbackImage', FallbackImage)
 app.use(ElementPlus, { locale: zhCn })
 app.mount('#app')

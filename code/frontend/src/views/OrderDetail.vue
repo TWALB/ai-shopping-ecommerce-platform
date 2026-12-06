@@ -34,7 +34,7 @@
     <el-card class="block">
       <template #header><b>商品清单（{{ detail.shopName }}）</b></template>
       <div class="item" v-for="it in detail.items" :key="it.orderItemId">
-        <el-image :src="it.productImage || placeholder" fit="contain" class="i-img" @click="$router.push(`/products/${it.productId}`)" />
+        <FallbackImage :src="it.productImage" fit="contain" class="i-img" @click="$router.push(`/products/${it.productId}`)" />
         <div class="i-info">
           <div class="i-name">{{ it.productName }}</div>
           <div class="i-sku">{{ it.skuName }}</div>
@@ -166,7 +166,6 @@ const paying = ref(false)
 const commentDialog = ref(false)
 const commenting = ref(false)
 const commentForms = ref({})
-const placeholder = 'https://via.placeholder.com/80'
 
 // —— 待付款倒计时（服务端下发基数，本地按停留时间递减）
 const tickNow = ref(Date.now())

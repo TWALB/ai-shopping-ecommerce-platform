@@ -27,7 +27,7 @@
         <el-table-column label="商品" min-width="120">
           <template #default="{ row }">
             <div class="prod">
-              <el-image :src="row.productImage || placeholder" fit="contain" class="prod-img" />
+              <FallbackImage :src="row.productImage" fit="contain" class="prod-img" />
               <div>
                 <div class="prod-name">{{ row.productName }}</div>
                 <div class="prod-sku">{{ row.skuName }} ×{{ row.quantity }}</div>
@@ -98,7 +98,6 @@ import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getMyAfterSalePage, getAfterSaleDetail, cancelAfterSale, appealAfterSale } from '../api/afterSale'
 
-const placeholder = 'https://via.placeholder.com/60'
 const list = ref([])
 const total = ref(0)
 const pageNum = ref(1)

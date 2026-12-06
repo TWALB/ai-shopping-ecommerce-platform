@@ -64,7 +64,7 @@
             <el-table-column label="商品" min-width="220">
               <template #default="{ row }">
                 <div class="prod-cell">
-                  <el-image :src="row.mainImage || placeholder" fit="cover" class="prod-img" />
+                  <FallbackImage :src="row.mainImage" fit="cover" class="prod-img" />
                   <span>{{ row.productName }}</span>
                 </div>
               </template>
@@ -117,7 +117,7 @@
             <el-table-column label="订单" min-width="180">
               <template #default="{ row }">
                 <div class="order-cell">
-                  <el-image :src="row.firstImage || placeholder" fit="cover" class="order-img" />
+                  <FallbackImage :src="row.firstImage" fit="cover" class="order-img" />
                   <div>
                     <div class="order-no">{{ row.orderNo }}</div>
                     <div class="order-time">{{ row.createdTime?.replace('T', ' ') }}</div>
@@ -264,7 +264,7 @@
             <el-table-column label="商品" min-width="140">
               <template #default="{ row }">
                 <div class="prod-cell">
-                  <el-image :src="row.productImage || placeholder" fit="cover" class="prod-img" />
+                  <FallbackImage :src="row.productImage" fit="cover" class="prod-img" />
                   <div>
                     <div>{{ row.productName }}</div>
                     <div class="empty-text">{{ row.skuName }} ×{{ row.quantity }}</div>
@@ -470,7 +470,6 @@ import { getMerchantAfterSalePage, handleAfterSale } from '../api/afterSale'
 import { getMerchantComplaintPage, replyComplaint } from '../api/complaint'
 
 const route = useRoute()
-const placeholder = 'https://via.placeholder.com/80'
 const activeTab = ref(route.query.tab || 'shop')
 
 // ===== 店铺 =====

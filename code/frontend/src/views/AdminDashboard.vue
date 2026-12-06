@@ -161,7 +161,7 @@
             <el-table-column label="商品" min-width="220">
               <template #default="{ row }">
                 <div class="prod-cell">
-                  <el-image :src="row.mainImage || placeholder" fit="cover" class="prod-img" />
+                  <FallbackImage :src="row.mainImage" fit="cover" class="prod-img" />
                   <span>{{ row.productName }}</span>
                 </div>
               </template>
@@ -424,7 +424,6 @@ import { adminHandleAfterSale } from '../api/afterSale'
 import { syncKnowledge } from '../api/chat'
 
 const route = useRoute()
-const placeholder = 'https://via.placeholder.com/80'
 const activeTab = ref(route.query.tab || 'stats')
 const pageSize = 10
 

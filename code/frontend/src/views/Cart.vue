@@ -25,7 +25,7 @@
           <div class="cart-row" v-for="item in items" :key="item.id">
             <el-checkbox :model-value="item.isSelected" @change="(v) => toggleSelected(item, v)" />
             <div class="r-item" @click="$router.push(`/products/${item.productId}`)">
-              <el-image :src="item.mainImage || placeholder" fit="contain" class="r-img" />
+              <FallbackImage :src="item.mainImage" fit="contain" class="r-img" />
               <div>
                 <div class="r-name">{{ item.productName }}</div>
                 <div class="r-sku">{{ item.skuName }}</div>
@@ -61,7 +61,6 @@ import { getCartList, updateCartQuantity, updateCartSelected, deleteCartItem } f
 
 const router = useRouter()
 const items = ref([])
-const placeholder = 'https://via.placeholder.com/80'
 
 const selectedCount = computed(() => items.value.filter((i) => i.isSelected).reduce((s, i) => s + i.quantity, 0))
 const totalAmount = computed(() =>

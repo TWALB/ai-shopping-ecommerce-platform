@@ -28,7 +28,7 @@
     <el-card class="block">
       <template #header><b>商品清单（{{ lines.length }} 件）</b></template>
       <div class="line" v-for="(l, idx) in lines" :key="idx">
-        <el-image :src="l.image || placeholder" fit="contain" class="l-img" />
+        <FallbackImage :src="l.image" fit="contain" class="l-img" />
         <div class="l-info">
           <div class="l-name">{{ l.productName }}</div>
           <div class="l-sku">{{ l.skuName }}</div>
@@ -85,7 +85,6 @@ const selectedAddrId = ref(null)
 const lines = ref([])
 const remark = ref('')
 const submitting = ref(false)
-const placeholder = 'https://via.placeholder.com/80'
 const addrDialog = ref(false)
 const addrForm = ref({ receiverName: '', receiverPhone: '', province: '', city: '', district: '', detailAddress: '', isDefault: 0 })
 
