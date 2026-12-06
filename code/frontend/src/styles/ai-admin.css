@@ -99,11 +99,44 @@
 .preview-cell {
   display: -webkit-box;
   overflow: hidden;
-  color: var(--color-gray-400);
-  font-size: var(--fs-mini);
+  color: var(--color-gray-700);
+  font-size: var(--fs-caption);
   line-height: 1.6;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* 商品名 + 分类/品牌/价格 一行副信息；ID 降为行尾灰字，不占一整列 */
+.prod { min-width: 0; }
+.prod-name {
+  overflow: hidden;
+  color: var(--color-gray-950);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.prod-meta {
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--color-gray-400);
+  font-size: var(--fs-mini);
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.prod-id {
+  margin-left: var(--space-2);
+  color: var(--color-gray-300);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.vec-cell { display: flex; align-items: center; gap: var(--space-2); }
+.vec-dim {
+  color: var(--color-gray-400);
+  font-size: var(--fs-mini);
+  font-variant-numeric: tabular-nums;
 }
 .mono { font-family: "SFMono-Regular", Consolas, monospace; font-size: var(--fs-mini); }
 

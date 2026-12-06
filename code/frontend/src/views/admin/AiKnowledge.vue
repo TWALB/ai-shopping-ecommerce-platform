@@ -37,28 +37,33 @@
         </span>
       </div>
 
-      <el-table :data="rows" v-loading="loading" stripe>
-        <el-table-column prop="id" label="ID" width="64" />
-        <el-table-column prop="productName" label="商品" min-width="180" show-overflow-tooltip />
-        <el-table-column label="分类 / 品牌" min-width="140">
+      <el-table :data="rows" v-loading="loading">
+        <el-table-column label="商品" min-width="248">
           <template #default="{ row }">
-            <span class="muted">{{ row.categoryName || '-' }} / {{ row.brandName || '-' }}</span>
+            <div class="prod">
+              <div class="prod-name">{{ row.productName }}</div>
+              <div class="prod-meta">
+                {{ row.categoryName || '未分类' }} · {{ row.brandName || '无品牌' }} · {{ money(row.price) }}
+                <span class="prod-id">#{{ row.id }}</span>
+              </div>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="价格" width="100">
-          <template #default="{ row }">¥{{ row.price }}</template>
-        </el-table-column>
-        <el-table-column prop="chunkCount" label="切片" width="70" />
-        <el-table-column prop="textLength" label="知识文本" width="90">
-          <template #default="{ row }">{{ row.textLength }} 字</template>
-        </el-table-column>
-        <el-table-column label="向量状态" width="130">
+        <el-table-column label="知识量" width="136">
           <template #default="{ row }">
-            <el-tag v-if="row.vectorized" type="success" size="small">已同步 · {{ row.vectorDim }} 维</el-tag>
-            <el-tag v-else type="info" size="small">未同步</el-tag>
+            <span class="mono">{{ row.chunkCount }} 条 · {{ row.textLength }} 字</span>
           </template>
         </el-table-column>
-        <el-table-column label="知识预览" min-width="220">
+        <el-table-column label="向量" width="112">
+          <template #default="{ row }">
+            <div class="vec-cell">
+              <el-tag v-if="row.vectorized" type="success" size="small">已同步</el-tag>
+              <el-tag v-else type="info" size="small">未同步</el-tag>
+              <span v-if="row.vectorDim" class="vec-dim">{{ row.vectorDim }} 维</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="知识预览" min-width="360">
           <template #default="{ row }">
             <div class="preview-cell" :title="row.preview">{{ row.preview }}</div>
           </template>
@@ -104,6 +109,12 @@ const coveragePct = computed(() => {
   if (!knowledgeTotal.value) return 0
   return Math.min(100, Math.round((vectorizedCount.value / knowledgeTotal.value) * 100))
 })
+
+/** 一份价格一种写法：整数不带小数，非整数保留两位 */
+const money = (v) => {
+  const n = Number(v || 0)
+  return `¥${n.toLocaleString('zh-CN', { maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })}`
+}
 
 async function load() {
   loading.value = true
