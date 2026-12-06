@@ -38,12 +38,12 @@
           <span class="oc-time">{{ o.createdTime?.replace('T', ' ') }}</span>
         </div>
         <div class="oc-ops">
-          <el-button v-if="o.status === 0" type="primary" size="small" @click="$router.push(`/orders/${o.id}?pay=1`)">去支付</el-button>
-          <el-button v-if="o.status === 0" size="small" @click="cancel(o)">取消订单</el-button>
-          <el-button v-if="o.status === 2" type="success" size="small" @click="confirm(o)">确认收货</el-button>
-          <el-button v-if="o.status === 3 && !o.commented" type="warning" size="small" @click="$router.push(`/orders/${o.id}?comment=1`)">去评价</el-button>
-          <el-tag v-else-if="o.status === 3" type="success" size="small" effect="plain" class="evaluated-tag">已评价</el-tag>
-          <el-button size="small" @click="$router.push(`/orders/${o.id}`)">查看详情</el-button>
+          <el-button v-if="o.status === 0" link type="primary" @click="$router.push(`/orders/${o.id}?pay=1`)">去支付</el-button>
+          <el-button v-if="o.status === 0" link type="danger" @click="cancel(o)">取消订单</el-button>
+          <el-button v-if="o.status === 2" link type="primary" @click="confirm(o)">确认收货</el-button>
+          <el-button v-if="o.status === 3 && !o.commented" link type="primary" @click="$router.push(`/orders/${o.id}?comment=1`)">去评价</el-button>
+          <el-tag v-else-if="o.status === 3" size="small" type="info">已评价</el-tag>
+          <el-button link class="op-quiet" @click="$router.push(`/orders/${o.id}`)">查看详情</el-button>
         </div>
       </div>
 
@@ -159,7 +159,10 @@ onUnmounted(() => {
 .oc-amount { margin-left: auto; color: var(--color-gray-500); }
 .oc-amount b { color: var(--color-price); font-size: var(--fs-h2); font-weight: 700; font-variant-numeric: tabular-nums; }
 .oc-time { width: 160px; color: var(--color-gray-400); font-size: var(--fs-mini); text-align: right; }
-.oc-ops { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-2); padding: 0 var(--space-4) var(--space-4); }
+.oc-ops { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-3); padding: 0 var(--space-4) var(--space-4); }
+.oc-ops :deep(.el-button + .el-button) { margin-left: 0; }
+.oc-ops .op-quiet { color: var(--color-gray-500); }
+.oc-ops .op-quiet:hover { color: var(--color-gray-950); }
 .pager { justify-content: flex-end; }
 @media (max-width: 767px) {
   .oc-right { width: 100%; justify-content: space-between; margin-left: 0; }
