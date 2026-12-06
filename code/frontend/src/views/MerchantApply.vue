@@ -34,8 +34,8 @@
       <el-result :icon="resultIcon" :title="resultTitle" :sub-title="resultSub">
         <template #extra>
           <el-button v-if="status.status === 1" type="primary" @click="$router.push('/merchant')">进入商家中心</el-button>
-          <el-button v-if="status.status === 2" @click="reapply">重新申请</el-button>
-          <el-button v-if="status.status === 2" @click="$router.push('/home')">返回首页</el-button>
+          <el-button v-if="status.status === 2" type="primary" @click="reapply">重新申请</el-button>
+          <el-button v-if="status.status === 2" link @click="$router.push('/home')">返回首页</el-button>
         </template>
       </el-result>
     </el-card>
@@ -51,7 +51,7 @@ const form = ref({ realName: '', idCard: '', contactPhone: '', shopName: '', sho
 const submitting = ref(false)
 const status = ref(null)
 
-const resultIcon = computed(() => (status.value?.status === 1 ? 'success' : status.value?.status === 2 ? 'warning' : 'info'))
+const resultIcon = computed(() => (status.value?.status === 1 ? 'success' : status.value?.status === 2 ? 'error' : 'info'))
 const resultTitle = computed(() => {
   if (!status.value) return ''
   if (status.value.status === 1) return '入驻申请已通过'
