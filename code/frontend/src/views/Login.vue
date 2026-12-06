@@ -21,16 +21,20 @@
             <el-form-item prop="username"><el-input v-model="regForm.username" name="username" autocomplete="username" placeholder="用户名" size="large" /></el-form-item>
             <el-form-item prop="password"><el-input v-model="regForm.password" name="new-password" autocomplete="new-password" type="password" placeholder="密码" size="large" show-password /></el-form-item>
             <el-form-item><el-input v-model="regForm.nickname" name="nickname" autocomplete="nickname" placeholder="昵称（选填）" size="large" /></el-form-item>
-            <el-form-item><el-input v-model="regForm.phone" name="tel" autocomplete="tel" placeholder="手机号（选填）" size="large" /></el-form-item>
+            <el-form-item prop="phone"><el-input v-model="regForm.phone" name="tel" autocomplete="tel" placeholder="手机号（选填）" size="large" /></el-form-item>
             <el-button type="primary" size="large" class="submit" :loading="regLoading" @click="handleRegister">注册</el-button>
           </el-form>
         </el-tab-pane>
       </el-tabs>
     </el-card>
 
+    <div class="back-home">
+      <el-link :underline="false" @click="$router.push('/home')">先逛逛，返回商城</el-link>
+    </div>
+
     <!-- 找回密码：手机号 + 验证码 -->
-    <el-dialog v-model="forgotDialog" title="找回密码" width="430px">
-      <el-form label-width="90px">
+    <el-dialog v-model="forgotDialog" title="找回密码" width="430px" @closed="stopCountdown">
+      <el-form label-width="100px">
         <el-form-item label="手机号" required>
           <el-input v-model="forgotForm.phone" maxlength="11" placeholder="账号绑定的手机号" />
         </el-form-item>
@@ -81,8 +85,24 @@ const loginRules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 const regRules = {
-  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
-  password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 3, max: 20, message: '用户名 3-20 位', trigger: 'blur' }
+  ],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, max: 20, message: '密码 6-20 位', trigger: 'blur' }
+  ],
+  phone: [
+    {
+      validator: (rule, value, callback) => {
+        const v = (value || '').trim()
+        if (!v || /^1\d{10}$/.test(v)) callback()
+        else callback(new Error('手机号需为 11 位'))
+      },
+      trigger: 'blur'
+    }
+  ]
 }
 
 /** 各角色端首页 */
@@ -130,10 +150,18 @@ async function handleRegister() {
   }
 }
 
+function stopCountdown() {
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+  countdown.value = 0
+}
+
 // ===== 找回密码 =====
 function openForgot() {
+  stopCountdown()
   forgotForm.value = { phone: '', code: '', newPassword: '' }
-  countdown.value = 0
   forgotDialog.value = true
 }
 
@@ -167,7 +195,7 @@ async function submitForgot() {
   forgotLoading.value = true
   try {
     await forgotPassword(f.phone.trim(), f.code.trim(), f.newPassword)
-    ElMessage.success('密码已重置，请用新密码登录')
+    ElMessage.success('密码已重置，请用原用户名和新密码登录')
     forgotDialog.value = false
     loginForm.value.password = f.newPassword
     activeTab.value = 'login'
@@ -199,6 +227,9 @@ onUnmounted(() => {
 }
 .title { margin: 0 0 var(--space-2); color: var(--color-gray-950); font-size: 22px; line-height: 30px; font-weight: 700; text-align: center; }
 .submit { width: 100%; }
+.back-home { margin-top: var(--space-4); text-align: center; }
+.back-home :deep(.el-link) { color: rgba(255, 255, 255, 0.82); font-size: var(--fs-caption); }
+.back-home :deep(.el-link:hover) { color: #fff; }
 .forgot-link { margin-top: var(--space-2); text-align: right; }
 .code-row { display: flex; gap: var(--space-2); width: 100%; }
 .code-row .el-button { flex: 0 0 auto; }
