@@ -3,14 +3,14 @@
     <el-card class="login-card">
       <div class="login-brand">
         <span class="brand-mark"><el-icon><ShoppingBag /></el-icon></span>
-        <h2 class="title">数码商城</h2>
+        <h1 class="title">数码商城</h1>
       </div>
       <el-tabs v-model="activeTab" stretch>
         <el-tab-pane label="登录" name="login">
           <el-form ref="loginFormRef" :model="loginForm" :rules="rules" label-width="0">
             <el-form-item prop="username"><el-input v-model="loginForm.username" placeholder="用户名" size="large" /></el-form-item>
             <el-form-item prop="password"><el-input v-model="loginForm.password" type="password" placeholder="密码" size="large" show-password /></el-form-item>
-            <el-button type="primary" size="large" class="submit" :loading="loading" @click="handleLogin">登 录</el-button>
+            <el-button type="primary" size="large" class="submit" :loading="loading" @click="handleLogin">登录</el-button>
             <div class="forgot-link">
               <el-link type="primary" :underline="false" @click="openForgot">忘记密码？</el-link>
             </div>
@@ -22,7 +22,7 @@
             <el-form-item prop="password"><el-input v-model="regForm.password" type="password" placeholder="密码（6-20位）" size="large" show-password /></el-form-item>
             <el-form-item><el-input v-model="regForm.nickname" placeholder="昵称（选填）" size="large" /></el-form-item>
             <el-form-item><el-input v-model="regForm.phone" placeholder="手机号（选填）" size="large" /></el-form-item>
-            <el-button type="primary" size="large" class="submit" :loading="loading" @click="handleRegister">注 册</el-button>
+            <el-button type="primary" size="large" class="submit" :loading="loading" @click="handleRegister">注册</el-button>
           </el-form>
         </el-tab-pane>
       </el-tabs>
@@ -164,7 +164,7 @@ onUnmounted(() => {
 
 <style scoped>
 .login-page { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: linear-gradient(135deg, var(--color-login-gradient-start), var(--color-login-gradient-end)); }
-.login-card { width: 400px; border-radius: var(--radius-lg); }
+.login-card { width: 420px; border-radius: var(--radius-xl); }
 .login-brand { display: flex; flex-direction: column; align-items: center; margin-bottom: var(--space-4); }
 .brand-mark {
   display: flex;
@@ -178,7 +178,7 @@ onUnmounted(() => {
   border-radius: var(--radius-md);
   font-size: 16px;
 }
-.title { margin-bottom: var(--space-2); color: var(--color-gray-950); font-size: 22px; line-height: 30px; font-weight: 700; text-align: center; }
+.title { margin: 0 0 var(--space-2); color: var(--color-gray-950); font-size: 22px; line-height: 30px; font-weight: 700; text-align: center; }
 .submit { width: 100%; }
 .forgot-link { margin-top: var(--space-2); text-align: right; }
 .code-row { display: flex; gap: var(--space-2); width: 100%; }
