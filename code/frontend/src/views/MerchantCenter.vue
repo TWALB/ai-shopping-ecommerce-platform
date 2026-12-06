@@ -60,7 +60,17 @@
             <el-button type="primary" class="right" @click="openProductDialog()">+ 发布商品</el-button>
           </FilterBar>
 
-          <el-table :data="products" v-loading="productLoading">
+          <div v-if="productError" class="state-error">
+            <p>{{ productError }}</p>
+            <el-button link type="primary" @click="loadProducts">重新加载</el-button>
+          </div>
+          <el-table v-else :data="products" v-loading="productLoading">
+            <template #empty>
+              <div class="table-empty">
+                <p>还没有商品</p>
+                <el-button link type="primary" @click="openProductDialog()">发布第一个商品</el-button>
+              </div>
+            </template>
             <el-table-column label="商品" min-width="220">
               <template #default="{ row }">
                 <div class="prod-cell">
@@ -113,7 +123,14 @@
             </el-radio-group>
           </FilterBar>
 
-          <el-table :data="orders" v-loading="orderLoading">
+          <div v-if="orderError" class="state-error">
+            <p>{{ orderError }}</p>
+            <el-button link type="primary" @click="loadOrders">重新加载</el-button>
+          </div>
+          <el-table v-else :data="orders" v-loading="orderLoading">
+            <template #empty>
+              <div class="table-empty"><p>该状态下还没有订单</p></div>
+            </template>
             <el-table-column label="订单" min-width="180">
               <template #default="{ row }">
                 <div class="order-cell">
@@ -159,7 +176,12 @@
             <h1>经营统计</h1>
             <p>查看店铺销售表现与热销商品</p>
           </div>
-          <el-row :gutter="12">
+          <div v-if="statsError" class="state-error">
+            <p>{{ statsError }}</p>
+            <el-button link type="primary" @click="loadStats">重新加载</el-button>
+          </div>
+          <div v-else v-loading="statsLoading">
+          <el-row :gutter="16">
             <el-col :xs="12" :sm="12" :md="12" :lg="6">
               <StatCard label="累计销量(件)" :value="stats.totalSales || 0" icon="Goods" />
             </el-col>
@@ -183,7 +205,8 @@
               </el-table-column>
             </el-table>
           </el-card>
-          <el-empty v-else description="暂无销售数据" style="margin-top: 24px" />
+          <el-empty v-else description="还没有销售数据，出单后会出现在这里" style="margin-top: 24px" />
+          </div>
         </div>
 
         <!-- 客户咨询/投诉 -->
@@ -200,7 +223,14 @@
             </el-radio-group>
           </FilterBar>
 
-          <el-table :data="complaints" v-loading="cpLoading">
+          <div v-if="cpError" class="state-error">
+            <p>{{ cpError }}</p>
+            <el-button link type="primary" @click="loadComplaints">重新加载</el-button>
+          </div>
+          <el-table v-else :data="complaints" v-loading="cpLoading">
+            <template #empty>
+              <div class="table-empty"><p>该状态下没有咨询或投诉</p></div>
+            </template>
             <el-table-column label="关联订单" min-width="150">
               <template #default="{ row }">
                 <div class="mono-text">{{ row.orderNo || '—' }}</div>
@@ -235,6 +265,10 @@
               </template>
             </el-table-column>
           </el-table>
+
+          <el-pagination v-if="cpTotal > cpPageSize" class="pager" background layout="prev, pager, next, total"
+                         :total="cpTotal" :page-size="cpPageSize" v-model:current-page="cpPageNum"
+                         @current-change="loadComplaints" />
         </div>
 
         <!-- 售后处理 -->
@@ -254,7 +288,14 @@
             </el-radio-group>
           </FilterBar>
 
-          <el-table :data="afterSales" v-loading="asLoading">
+          <div v-if="asError" class="state-error">
+            <p>{{ asError }}</p>
+            <el-button link type="primary" @click="loadAfterSales">重新加载</el-button>
+          </div>
+          <el-table v-else :data="afterSales" v-loading="asLoading">
+            <template #empty>
+              <div class="table-empty"><p>该状态下没有售后申请</p></div>
+            </template>
             <el-table-column label="售后单" min-width="160">
               <template #default="{ row }">
                 <div class="mono-text">{{ row.afterSaleNo }}</div>
@@ -505,6 +546,7 @@ const productPageNum = ref(1)
 const productPageSize = 10
 const productStatus = ref('')
 const productLoading = ref(false)
+const productError = ref('')
 const productDialog = ref(false)
 const editingId = ref(null)
 const savingProduct = ref(false)
@@ -526,6 +568,7 @@ function emptyProductForm() {
 
 async function loadProducts() {
   productLoading.value = true
+  productError.value = ''
   try {
     const data = await getMerchantProductPage({
       pageNum: productPageNum.value,
@@ -534,7 +577,12 @@ async function loadProducts() {
     })
     products.value = data.list || []
     productTotal.value = data.total || 0
-  } catch (e) { /* 忽略 */ } finally {
+  } catch (e) {
+    // 错误提示由 request.js 拦截器统一弹出，这里避免「空表格 = 没数据」的误读
+    products.value = []
+    productTotal.value = 0
+    productError.value = '商品列表没加载出来'
+  } finally {
     productLoading.value = false
   }
 }
@@ -589,7 +637,15 @@ async function saveProduct() {
 
 async function toggleStatus(row, status) {
   const action = status === 1 ? '上架' : '下架'
-  await ElMessageBox.confirm(`确定${action}商品「${row.productName}」吗？`, '提示', { type: 'warning' })
+  try {
+    await ElMessageBox.confirm(
+      status === 1 ? `上架后商品会在商城展示，可随时下架。` : `下架后商城不再展示该商品，已下单的订单不受影响。`,
+      `确定${action}「${row.productName}」吗？`,
+      { type: 'warning', confirmButtonText: `确定${action}`, cancelButtonText: '再想想' }
+    )
+  } catch {
+    return
+  }
   await updateProductStatus(row.id, status)
   ElMessage.success(`已${action}`)
   loadProducts()
@@ -602,6 +658,7 @@ const orderPageNum = ref(1)
 const orderPageSize = 10
 const orderStatus = ref('')
 const orderLoading = ref(false)
+const orderError = ref('')
 const deliverDialog = ref(false)
 const delivering = ref(false)
 const deliverForm = ref({ orderId: null, companyName: '', logisticsNo: '' })
@@ -611,6 +668,7 @@ const orderStatusText = (s) => orderStatusMap[s] || '未知'
 
 async function loadOrders() {
   orderLoading.value = true
+  orderError.value = ''
   try {
     const data = await getMerchantOrderPage({
       pageNum: orderPageNum.value,
@@ -619,7 +677,11 @@ async function loadOrders() {
     })
     orders.value = data.list || []
     orderTotal.value = data.total || 0
-  } catch (e) { /* 忽略 */ } finally {
+  } catch (e) {
+    orders.value = []
+    orderTotal.value = 0
+    orderError.value = '订单列表没加载出来'
+  } finally {
     orderLoading.value = false
   }
 }
@@ -647,9 +709,20 @@ async function doDeliver() {
 
 // ===== 统计 =====
 const stats = ref({})
+const statsLoading = ref(false)
+const statsError = ref('')
 
 async function loadStats() {
-  stats.value = await getMerchantStats()
+  statsLoading.value = true
+  statsError.value = ''
+  try {
+    stats.value = await getMerchantStats()
+  } catch (e) {
+    stats.value = {}
+    statsError.value = '经营数据没加载出来'
+  } finally {
+    statsLoading.value = false
+  }
 }
 
 // ===== 售后处理 =====
@@ -659,6 +732,7 @@ const asPageNum = ref(1)
 const asPageSize = 10
 const asStatus = ref('')
 const asLoading = ref(false)
+const asError = ref('')
 const rejectDialog = ref(false)
 const rejectReason = ref('')
 const rejectRow = ref(null)
@@ -672,6 +746,7 @@ const asStatusTag = (s) => (s === 0 ? 'warning' : s === 1 ? 'success' : s === 2 
 
 async function loadAfterSales() {
   asLoading.value = true
+  asError.value = ''
   try {
     const data = await getMerchantAfterSalePage({
       pageNum: asPageNum.value,
@@ -680,14 +755,25 @@ async function loadAfterSales() {
     })
     afterSales.value = data.list || []
     asTotal.value = data.total || 0
-  } catch (e) { /* 忽略 */ } finally {
+  } catch (e) {
+    afterSales.value = []
+    asTotal.value = 0
+    asError.value = '售后列表没加载出来'
+  } finally {
     asLoading.value = false
   }
 }
 
 async function agreeAfterSale(row) {
-  await ElMessageBox.confirm(
-    `同意后将退款 ¥${row.amount} 给买家并完成售后，确认？`, '处理确认', { type: 'warning' })
+  try {
+    await ElMessageBox.confirm(
+      `同意后立即退款 ¥${row.amount} 给买家，售后单结束且无法撤回。`,
+      '同意售后并退款',
+      { type: 'warning', confirmButtonText: '同意并退款', cancelButtonText: '再核对一下' }
+    )
+  } catch {
+    return
+  }
   await handleAfterSale(row.id, { agree: true })
   ElMessage.success('已同意，退款已原路退回')
   loadAfterSales()
@@ -727,7 +813,11 @@ async function loadMeta() {
 // ===== 客户咨询/投诉 =====
 const complaints = ref([])
 const cpLoading = ref(false)
+const cpError = ref('')
 const cpStatus = ref('')
+const cpTotal = ref(0)
+const cpPageNum = ref(1)
+const cpPageSize = 10
 const replyDialog = ref(false)
 const replyLoading = ref(false)
 const replyRow = ref(null)
@@ -735,14 +825,20 @@ const replyContent = ref('')
 
 async function loadComplaints() {
   cpLoading.value = true
+  cpError.value = ''
   try {
     const data = await getMerchantComplaintPage({
-      pageNum: 1,
-      pageSize: 20,
+      pageNum: cpPageNum.value,
+      pageSize: cpPageSize,
       status: cpStatus.value === '' ? undefined : cpStatus.value
     })
     complaints.value = data.list || []
-  } catch (e) { /* 忽略 */ } finally {
+    cpTotal.value = data.total || 0
+  } catch (e) {
+    complaints.value = []
+    cpTotal.value = 0
+    cpError.value = '咨询列表没加载出来'
+  } finally {
     cpLoading.value = false
   }
 }
@@ -770,8 +866,12 @@ async function submitReply() {
   }
 }
 
-/** 侧边栏菜单切换：按 tab 加载对应区块数据 */
+/** 侧边栏菜单切换：按 tab 加载对应区块数据，并把页码归到第 1 页 */
 function onTabChange(tab) {
+  productPageNum.value = 1
+  orderPageNum.value = 1
+  asPageNum.value = 1
+  cpPageNum.value = 1
   const loaders = {
     shop: loadShop,
     products: loadProducts,
@@ -824,4 +924,9 @@ onMounted(() => {
 .cp-content { color: var(--color-gray-700); font-size: var(--fs-body); white-space: pre-wrap; word-break: break-word; }
 .cp-reply { margin-top: var(--space-1); color: var(--color-gray-600); font-size: var(--fs-mini); }
 .cp-quote { width: 100%; padding: var(--space-2) var(--space-3); color: var(--color-gray-600); font-size: var(--fs-body); line-height: 1.6; white-space: pre-wrap; background: var(--color-gray-50); border-radius: var(--radius-md); box-sizing: border-box; }
+.state-error { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-8) 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.state-error p { margin: 0; }
+.table-empty { padding: var(--space-6) 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.table-empty p { margin: 0 0 var(--space-2); }
+.table-empty p:last-child { margin-bottom: 0; }
 </style>
