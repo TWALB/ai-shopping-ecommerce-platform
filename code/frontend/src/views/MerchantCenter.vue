@@ -77,7 +77,7 @@
             <el-table-column prop="skuCount" label="SKU数" width="80" />
             <el-table-column label="状态" width="90">
               <template #default="{ row }">
-                <StatusTag :type="row.status === 1 ? 'success' : row.status === 0 ? 'info' : 'warning'">
+                <StatusTag :type="row.status === 1 ? 'success' : 'info'">
                   {{ statusText(row.status) }}
                 </StatusTag>
               </template>
@@ -86,7 +86,7 @@
               <template #default="{ row }">
                 <el-button size="small" link type="primary" @click="openProductDialog(row)">编辑</el-button>
                 <el-button v-if="row.status !== 1" size="small" link type="primary" @click="toggleStatus(row, 1)">上架</el-button>
-                <el-button v-if="row.status === 1" size="small" link type="warning" @click="toggleStatus(row, 2)">下架</el-button>
+                <el-button v-if="row.status === 1" size="small" link @click="toggleStatus(row, 2)">下架</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -142,7 +142,7 @@
             </el-table-column>
             <el-table-column label="操作" width="120" fixed="right">
               <template #default="{ row }">
-                <el-button v-if="row.status === 1" type="primary" size="small" @click="openDeliver(row)">发货</el-button>
+                <el-button v-if="row.status === 1" link type="primary" size="small" @click="openDeliver(row)">发货</el-button>
                 <span v-else class="empty-text">—</span>
               </template>
             </el-table-column>
@@ -608,7 +608,6 @@ const deliverForm = ref({ orderId: null, companyName: '', logisticsNo: '' })
 
 const orderStatusMap = { 0: '待付款', 1: '待发货', 2: '待收货', 3: '已完成', 4: '已取消', 5: '售后中' }
 const orderStatusText = (s) => orderStatusMap[s] || '未知'
-const orderStatusTag = (s) => (s === 0 ? 'warning' : s === 1 ? 'danger' : s === 2 ? 'primary' : 'info')
 
 async function loadOrders() {
   orderLoading.value = true
@@ -823,6 +822,6 @@ onMounted(() => {
 .line-w2 { width: 130px; }
 .line-w3 { flex: 1; min-width: 160px; }
 .cp-content { color: var(--color-gray-700); font-size: var(--fs-body); white-space: pre-wrap; word-break: break-word; }
-.cp-reply { margin-top: var(--space-1); color: var(--color-success); font-size: var(--fs-mini); }
+.cp-reply { margin-top: var(--space-1); color: var(--color-gray-600); font-size: var(--fs-mini); }
 .cp-quote { width: 100%; padding: var(--space-2) var(--space-3); color: var(--color-gray-600); font-size: var(--fs-body); line-height: 1.6; white-space: pre-wrap; background: var(--color-gray-50); border-radius: var(--radius-md); box-sizing: border-box; }
 </style>
