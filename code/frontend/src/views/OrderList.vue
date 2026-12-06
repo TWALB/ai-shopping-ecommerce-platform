@@ -53,9 +53,9 @@
           <span class="oc-time">{{ fmtTime(o.createdTime) }}</span>
         </div>
         <div class="oc-ops">
-          <el-button v-if="o.status === 0" link type="primary" @click="$router.push(`/orders/${o.id}?pay=1`)">去支付</el-button>
-          <el-button v-if="o.status === 0" link type="danger" @click="cancel(o)">取消订单</el-button>
-          <el-button v-if="o.status === 2" link type="primary" @click="confirm(o)">确认收货</el-button>
+          <el-button v-if="o.status === 0" link type="primary" :disabled="actingId === o.id" @click="$router.push(`/orders/${o.id}?pay=1`)">去支付</el-button>
+          <el-button v-if="o.status === 0" link type="danger" :loading="actingId === o.id" :disabled="actingId !== null && actingId !== o.id" @click="cancel(o)">取消订单</el-button>
+          <el-button v-if="o.status === 2" link type="primary" :loading="actingId === o.id" :disabled="actingId !== null && actingId !== o.id" @click="confirm(o)">确认收货</el-button>
           <el-button v-if="o.status === 3 && !o.commented" link type="primary" @click="$router.push(`/orders/${o.id}?comment=1`)">去评价</el-button>
           <el-tag v-else-if="o.status === 3" size="small" type="info">已评价</el-tag>
           <el-button link class="op-quiet" @click="$router.push(`/orders/${o.id}`)">查看详情</el-button>
@@ -83,7 +83,8 @@ const pageSize = 10
 const total = ref(0)
 const loading = ref(false)
 const loadError = ref('')
-const placeholder = 'https://via.placeholder.com/120'
+/** 正在提交动作的订单 id：取消/确认收货期间只锁这一张卡，不锁整页 */
+const actingId = ref(null)
 
 /** 金额：两位小数、千分位，靠 tabular-nums 对齐成列 */
 const fmtAmount = (v) => Number(v || 0).toFixed(2)
@@ -154,9 +155,14 @@ async function cancel(o) {
   } catch {
     return // 用户选择「暂不取消」
   }
-  await cancelOrder(o.id)
-  ElMessage.success('订单已取消')
-  load()
+  try {
+    actingId.value = o.id
+    await cancelOrder(o.id)
+    ElMessage.success('订单已取消')
+    await load()
+  } finally {
+    actingId.value = null
+  }
 }
 
 async function confirm(o) {
@@ -169,9 +175,14 @@ async function confirm(o) {
   } catch {
     return // 用户点了「再等等」
   }
-  await confirmOrder(o.id)
-  ElMessage.success('已确认收货')
-  load()
+  try {
+    actingId.value = o.id
+    await confirmOrder(o.id)
+    ElMessage.success('已确认收货')
+    await load()
+  } finally {
+    actingId.value = null
+  }
 }
 
 onMounted(() => {
@@ -199,7 +210,7 @@ onUnmounted(() => {
 .page-header { margin-bottom: var(--space-5); }
 .page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); font-weight: var(--fw-h1); }
 .page-header p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
-.order-card { margin-bottom: var(--space-4); overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-gray-200); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.order-card { margin-bottom: var(--space-4); overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-gray-200); border-radius: var(--radius-lg); }
 .oc-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); min-height: 48px; padding: var(--space-2) var(--space-4); background: var(--color-gray-50); font-size: var(--fs-caption); }
 .oc-shop { color: var(--color-gray-950); font-weight: 600; }
 .oc-no { color: var(--color-gray-400); }
@@ -223,11 +234,13 @@ onUnmounted(() => {
 .oc-ops .op-quiet { color: var(--color-gray-500); }
 .oc-ops .op-quiet:hover { color: var(--color-gray-950); }
 .pager { justify-content: flex-end; }
-.state-error { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-10) 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.state-error { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-8) 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
 .state-error p { margin: 0; }
 @media (max-width: 767px) {
   .oc-right { width: 100%; justify-content: space-between; margin-left: 0; }
-  .oc-amount { margin-left: 0; }
-  .oc-time { width: auto; margin-left: auto; }
+  .oc-body { flex-wrap: wrap; }
+  .oc-main { flex-basis: calc(100% - 96px); }
+  .oc-amount { margin-left: 96px; }
+  .oc-time { margin-left: auto; }
 }
 </style>
