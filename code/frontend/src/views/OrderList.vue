@@ -5,25 +5,36 @@
       <p>查看订单状态、金额与处理进度</p>
     </div>
     <el-card>
-      <el-tabs v-model="activeStatus" @tab-change="load">
+      <el-tabs v-model="activeStatus" @tab-change="switchStatus">
         <el-tab-pane label="全部" name="" />
         <el-tab-pane label="待付款" name="0" />
         <el-tab-pane label="待发货" name="1" />
         <el-tab-pane label="待收货" name="2" />
         <el-tab-pane label="已完成" name="3" />
         <el-tab-pane label="已取消" name="4" />
+        <el-tab-pane label="售后中" name="5" />
       </el-tabs>
 
-      <el-empty v-if="!orders.length" description="暂无相关订单" :image-size="96" />
+      <div v-loading="loading" class="order-list">
+        <div v-if="loadError" class="state-error">
+          <p>{{ loadError }}</p>
+          <el-button link type="primary" @click="load">重新加载</el-button>
+        </div>
 
-      <div class="order-card" v-for="o in orders" :key="o.id">
+        <el-empty v-else-if="!orders.length && !loading" description="暂无相关订单" :image-size="96">
+          <el-button @click="$router.push('/products')">去逛逛</el-button>
+        </el-empty>
+
+        <div class="order-card" v-for="o in orders" :key="o.id">
         <div class="oc-head">
           <span class="oc-shop">{{ o.shopName }}</span>
           <span class="oc-no">订单号：{{ o.orderNo }}</span>
           <span class="oc-right">
             <span v-if="o.status === 0 && o.payRemainingSeconds != null"
                   class="oc-cd"
+                  role="timer"
                   :title="remainingOf(o) > 0 ? '超时未支付将自动关闭订单' : '已超时，等待系统关闭'"
+                  :aria-label="remainingOf(o) > 0 ? `剩余支付时间 ${formatCountdown(remainingOf(o))}，超时未支付将自动关闭订单` : '已超时，等待系统关闭'"
                   :class="{ urgent: isUrgent(remainingOf(o)), expired: remainingOf(o) <= 0 }">
               <template v-if="remainingOf(o) > 0">{{ formatCountdown(remainingOf(o)) }}</template>
               <template v-else>已超时，等待系统关闭</template>
@@ -45,6 +56,7 @@
           <el-tag v-else-if="o.status === 3" size="small" type="info">已评价</el-tag>
           <el-button link class="op-quiet" @click="$router.push(`/orders/${o.id}`)">查看详情</el-button>
         </div>
+        </div>
       </div>
 
       <el-pagination v-if="total > 0" class="pager" background layout="prev, pager, next, total"
@@ -65,6 +77,8 @@ const activeStatus = ref('')
 const pageNum = ref(1)
 const pageSize = 10
 const total = ref(0)
+const loading = ref(false)
+const loadError = ref('')
 const placeholder = 'https://via.placeholder.com/120'
 
 // —— 待付款倒计时：服务端下发剩余秒数，这里只按页面停留时间本地递减
@@ -84,13 +98,33 @@ const statusMap = { 0: '待付款', 1: '待发货', 2: '待收货', 3: '已完�
 const statusText = (s) => statusMap[s] || '未知'
 
 async function load() {
-  const params = { pageNum: pageNum.value, pageSize, status: activeStatus.value || undefined }
-  const data = await getOrderPage(params)
-  orders.value = data.list || []
-  total.value = data.total || 0
-  // 倒计时基数变了，重置本地计时起点
-  loadedAt.value = Date.now()
-  tickNow.value = loadedAt.value
+  loading.value = true
+  loadError.value = ''
+  try {
+    const params = { pageNum: pageNum.value, pageSize, status: activeStatus.value || undefined }
+    const data = await getOrderPage(params)
+    orders.value = data.list || []
+    total.value = data.total || 0
+    // 倒计时基数变了，重置本地计时起点
+    loadedAt.value = Date.now()
+    tickNow.value = loadedAt.value
+    // 只保留本页仍在的订单，避免脏 id 一直占着集合
+    const alive = new Set(orders.value.map((o) => o.id))
+    zeroRefreshed.forEach((id) => { if (!alive.has(id)) zeroRefreshed.delete(id) })
+  } catch {
+    // 错误提示由 request.js 拦截器统一弹出，这里只负责把页面从假空态里拉出来
+    orders.value = []
+    total.value = 0
+    loadError.value = '订单没能加载出来，可能是网络或服务异常'
+  } finally {
+    loading.value = false
+  }
+}
+
+/** 切 tab 回到第 1 页再取数，否则会拿着上一组的页码去查新状态（多半是空列表） */
+function switchStatus() {
+  pageNum.value = 1
+  load()
 }
 
 async function cancel(o) {
@@ -114,7 +148,15 @@ async function cancel(o) {
 }
 
 async function confirm(o) {
-  await ElMessageBox.confirm('请确认已收到商品', '确认收货', { type: 'warning' })
+  try {
+    await ElMessageBox.confirm('请确认已收到商品，确认后订单完成，无法撤销。', '确认收货', {
+      type: 'warning',
+      confirmButtonText: '确认收货',
+      cancelButtonText: '再等等'
+    })
+  } catch {
+    return // 用户点了「再等等」
+  }
   await confirmOrder(o.id)
   ElMessage.success('已确认收货')
   load()
@@ -164,6 +206,8 @@ onUnmounted(() => {
 .oc-ops .op-quiet { color: var(--color-gray-500); }
 .oc-ops .op-quiet:hover { color: var(--color-gray-950); }
 .pager { justify-content: flex-end; }
+.state-error { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-10) 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.state-error p { margin: 0; }
 @media (max-width: 767px) {
   .oc-right { width: 100%; justify-content: space-between; margin-left: 0; }
   .oc-amount { margin-left: 0; }
