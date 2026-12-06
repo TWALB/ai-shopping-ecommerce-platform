@@ -1,21 +1,28 @@
 <template>
   <div class="apply-page" v-loading="loading">
+    <div class="page-header">
+      <h1>商家入驻</h1>
+      <p>提交资料后由平台审核，通过即开通店铺与商家后台</p>
+    </div>
+
     <div v-if="loadError" class="state-error">
       <p>{{ loadError }}</p>
       <el-button link type="primary" @click="load">重新加载</el-button>
     </div>
 
     <el-card v-else-if="!loading && !status" class="apply-card">
-      <template #header><b>商家入驻申请</b></template>
+      <el-alert type="info" :closable="false" show-icon class="apply-tip"
+                title="提交后由平台管理员审核；通过后自动开店，并开放商家中心" />
       <el-form :model="form" label-width="100px" style="max-width: 520px">
         <el-form-item label="真实姓名" required>
           <el-input v-model="form.realName" placeholder="请输入真实姓名" />
         </el-form-item>
         <el-form-item label="身份证号">
-          <el-input v-model="form.idCard" placeholder="选填" />
+          <el-input v-model="form.idCard" placeholder="选填，用于实名审核" />
+          <div class="field-hint">仅平台管理员可见，可先不填</div>
         </el-form-item>
         <el-form-item label="联系电话" required>
-          <el-input v-model="form.contactPhone" placeholder="请输入联系电话" />
+          <el-input v-model="form.contactPhone" placeholder="11 位手机号，审核时联系你" />
         </el-form-item>
         <el-form-item label="店铺名称" required>
           <el-input v-model="form.shopName" placeholder="拟开设店铺名称" maxlength="50" />
@@ -23,23 +30,34 @@
         <el-form-item label="店铺简介">
           <el-input v-model="form.shopIntro" type="textarea" :rows="3" placeholder="店铺简介（选填）" maxlength="500" />
         </el-form-item>
-        <el-form-item label="资质材料URL">
-          <el-input v-model="form.qualificationUrl" placeholder="资质材料文件URL（选填）" />
+        <el-form-item label="资质材料">
+          <el-input v-model="form.qualificationUrl" placeholder="营业执照等材料的图片链接（选填）" />
+          <div class="field-hint">选填；有图片链接就贴这里，没有可先不填</div>
         </el-form-item>
         <el-form-item>
           <el-button type="primary" :loading="submitting" @click="submit">提交申请</el-button>
         </el-form-item>
       </el-form>
-      <el-alert type="info" :closable="false" show-icon
-                title="提交后由平台管理员审核，通过后自动开通店铺并开通商家权限" />
     </el-card>
 
     <el-card v-else class="apply-card">
       <el-result :icon="resultIcon" :title="resultTitle" :sub-title="resultSub">
         <template #extra>
-          <el-button v-if="status.status === 1" type="primary" @click="$router.push('/merchant')">进入商家中心</el-button>
-          <el-button v-if="status.status === 2" type="primary" @click="reapply">重新申请</el-button>
-          <el-button v-if="status.status === 2" link @click="$router.push('/home')">返回首页</el-button>
+          <div class="receipt">
+            <div class="rc-row"><span>申请编号</span><b class="rc-mono">#{{ status.applyId }}</b></div>
+            <div class="rc-row"><span>店铺名称</span><b>{{ status.shopName || '—' }}</b></div>
+            <div class="rc-row"><span>申请人与电话</span><b>{{ status.realName || '—' }}{{ status.contactPhone ? ` · ${status.contactPhone}` : '' }}</b></div>
+            <div class="rc-row"><span>提交时间</span><b>{{ fmtTime(status.createdTime) }}</b></div>
+            <div v-if="status.status === 2 && status.rejectReason" class="rc-reject">
+              <span>拒绝原因</span>
+              <p>{{ status.rejectReason }}</p>
+            </div>
+            <div class="rc-actions">
+              <el-button v-if="status.status === 1" type="primary" @click="$router.push('/merchant')">进入商家中心</el-button>
+              <el-button v-if="status.status === 2" type="primary" @click="reapply">重新申请</el-button>
+              <el-button v-if="status.status === 2" link @click="$router.push('/home')">返回首页</el-button>
+            </div>
+          </div>
         </template>
       </el-result>
     </el-card>
@@ -66,10 +84,16 @@ const resultTitle = computed(() => {
 })
 const resultSub = computed(() => {
   if (!status.value) return ''
-  if (status.value.status === 1) return '已为你开通店铺与商家权限，可以开始发布商品了'
-  if (status.value.status === 2) return status.value.rejectReason || '请修改资料后重新申请'
-  return `申请时间：${status.value.createdTime?.replace('T', ' ')}，请耐心等待平台审核`
+  if (status.value.status === 1) return '已开通店铺与商家权限，可以开始发布商品了'
+  if (status.value.status === 2) return '资料未通过审核，可按拒绝原因修改后重新提交'
+  return '平台正在审核，结果会显示在本页'
 })
+
+/** 时间统一到分钟：2026-12-06T10:20:30 → 2026-12-06 10:20 */
+function fmtTime(t) {
+  if (!t) return ''
+  return String(t).replace('T', ' ').slice(0, 16)
+}
 
 async function submit() {
   const problem = validate()
@@ -133,7 +157,19 @@ onMounted(load)
 
 <style scoped>
 .apply-page { max-width: 720px; margin: 0 auto; }
-.apply-card { margin-top: 20px; }
+.page-header { margin-bottom: var(--space-4); }
+.page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); font-weight: var(--fw-h1); }
+.page-header p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.apply-tip { margin-bottom: var(--space-4); }
+.field-hint { margin-top: var(--space-1); color: var(--color-gray-400); font-size: var(--fs-mini); line-height: 1.5; }
+.receipt { width: 100%; max-width: 420px; margin: 0 auto; text-align: left; }
+.rc-row { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; color: var(--color-gray-500); font-size: var(--fs-caption); border-bottom: 1px solid var(--color-gray-100); }
+.rc-row b { color: var(--color-gray-950); font-weight: 500; }
+.rc-mono { font-variant-numeric: tabular-nums; }
+.rc-reject { margin-top: var(--space-3); padding: var(--space-3); background: var(--color-danger-bg); border-radius: var(--radius-md); color: var(--color-gray-600); font-size: var(--fs-caption); }
+.rc-reject span { color: var(--color-danger); }
+.rc-reject p { margin: var(--space-1) 0 0; line-height: 1.6; }
+.rc-actions { display: flex; align-items: center; justify-content: center; gap: var(--space-3); margin-top: var(--space-4); }
 .state-error { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-8) 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
 .state-error p { margin: 0; }
 </style>

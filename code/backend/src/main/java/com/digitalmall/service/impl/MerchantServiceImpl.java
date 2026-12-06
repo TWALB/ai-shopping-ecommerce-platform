@@ -95,6 +95,10 @@ public class MerchantServiceImpl implements MerchantService {
         }
         MerchantApplyStatusVO vo = new MerchantApplyStatusVO();
         vo.setStatus(apply.getStatus());
+        vo.setApplyId(apply.getId());
+        vo.setShopName(apply.getShopName());
+        vo.setRealName(apply.getRealName());
+        vo.setContactPhone(apply.getContactPhone());
         vo.setRejectReason(apply.getRejectReason());
         vo.setCreatedTime(String.valueOf(apply.getCreatedTime()));
         if (apply.getStatus() == 1) {
