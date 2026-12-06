@@ -40,7 +40,7 @@
       </el-form>
     </el-card>
 
-    <el-card v-else class="apply-card">
+    <el-card v-else-if="status" class="apply-card">
       <el-result :icon="resultIcon" :title="resultTitle" :sub-title="resultSub">
         <template #extra>
           <div class="receipt">
