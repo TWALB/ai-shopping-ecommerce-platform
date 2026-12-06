@@ -3,10 +3,17 @@
     <el-row :gutter="24">
       <!-- 左：图片区 -->
       <el-col :span="10">
-        <el-image :src="detail.product.mainImage || placeholder" fit="contain" class="main-img" />
-        <div class="thumb-row">
-          <el-image v-for="img in detail.images" :key="img.id" :src="img.imageUrl || placeholder"
-                    fit="contain" class="thumb" />
+        <el-image v-if="activeImage" :src="activeImage" fit="contain" class="main-img">
+          <template #error><div class="img-fallback"><el-icon><Picture /></el-icon></div></template>
+        </el-image>
+        <div v-else class="main-img img-fallback"><el-icon><Picture /></el-icon></div>
+
+        <div class="thumb-row" v-if="gallery.length > 1">
+          <button v-for="(u, i) in gallery" :key="u" type="button" class="thumb"
+                  :class="{ on: u === activeImage }" :aria-label="`查看第 ${i + 1} 张商品图`"
+                  @click="activeImage = u">
+            <el-image :src="u" fit="contain" />
+          </button>
         </div>
       </el-col>
 
@@ -29,7 +36,7 @@
         <div class="shop-box" v-if="detail.shop">
           <el-icon><Shop /></el-icon>
           <span class="shop-name">{{ detail.shop.shopName }}</span>
-          <el-button class="shop-ask" link type="primary" @click="openComplaint">咨询商家</el-button>
+          <el-button class="shop-ask" link type="primary" @click="openComplaint">联系商家</el-button>
         </div>
 
         <!-- 规格选择 -->
@@ -49,11 +56,8 @@
         </div>
 
         <div class="action-row">
-          <el-button size="large" @click="addCart">加入购物车</el-button>
+          <el-button size="large" :loading="cartLoading" @click="addCart">加入购物车</el-button>
           <el-button type="primary" size="large" @click="buyNow">立即购买</el-button>
-          <el-button size="large" @click="toggleFavorite">
-            {{ isFavorite ? '取消收藏' : '收藏' }}
-          </el-button>
         </div>
       </el-col>
     </el-row>
@@ -103,7 +107,7 @@
                      @current-change="loadComments" />
     </el-card>
 
-    <el-dialog v-model="complaintDialog" title="咨询商家" width="460px">
+    <el-dialog v-model="complaintDialog" title="联系商家" width="460px">
       <el-form label-width="76px">
         <el-form-item label="店铺">{{ detail?.shop?.shopName }}</el-form-item>
         <el-form-item label="类型">
@@ -139,14 +143,21 @@ import { createComplaint } from '../api/complaint'
 const route = useRoute()
 const router = useRouter()
 const detail = ref(null)
+const activeImage = ref('')
 const selectedSkuId = ref(null)
 const quantity = ref(1)
-const isFavorite = ref(false)
+const cartLoading = ref(false)
 const comments = ref([])
 const commentTotal = ref(0)
 const commentPageNum = ref(1)
 const commentPageSize = 5
-const placeholder = 'https://via.placeholder.com/400'
+
+/** 图集 = 主图 + 详情图，去重去空；第一张就是主图，点哪张都切到主位 */
+const gallery = computed(() => {
+  if (!detail.value) return []
+  const list = [detail.value.product.mainImage, ...(detail.value.images || []).map((i) => i.imageUrl)]
+  return [...new Set(list.filter(Boolean))]
+})
 
 const maxStock = computed(() => {
   if (!detail.value) return 1
@@ -160,6 +171,7 @@ const maxStock = computed(() => {
 async function load() {
   detail.value = await getProductDetail(route.params.id)
   if (detail.value.skus.length) selectedSkuId.value = detail.value.skus[0].id
+  activeImage.value = gallery.value[0] || ''
   loadComments()
 }
 
@@ -176,8 +188,15 @@ async function addCart() {
     ElMessage.warning('请先选择规格')
     return
   }
-  await addToCart(selectedSkuId.value, quantity.value)
-  ElMessage.success('已加入购物车')
+  cartLoading.value = true
+  try {
+    await addToCart(selectedSkuId.value, quantity.value)
+    ElMessage.success('已加入购物车')
+  } catch (e) {
+    /* 错误提示已由请求拦截器统一给出，这里只负责收尾，不重复弹窗 */
+  } finally {
+    cartLoading.value = false
+  }
 }
 
 function buyNow() {
@@ -187,10 +206,6 @@ function buyNow() {
   }
   const p = detail.value.product
   router.push(`/checkout?from=buy&productId=${p.id}&skuId=${selectedSkuId.value}&quantity=${quantity.value}`)
-}
-
-function toggleFavorite() {
-  ElMessage.info('收藏功能后续迭代实现')
 }
 
 // ===== 咨询/投诉商家 =====
@@ -231,7 +246,22 @@ onMounted(load)
 .detail-page { max-width: var(--content-max-mall); margin: 0 auto; }
 .main-img { width: 100%; height: 380px; background: linear-gradient(180deg, var(--color-surface), var(--color-product-image-bg-end)); border: 1px solid var(--color-gray-100); border-radius: var(--radius-lg); }
 .thumb-row { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
-.thumb { width: 64px; height: 64px; background: var(--color-surface); border: 1px solid var(--color-gray-200); border-radius: var(--radius-sm); }
+/* 缩略图是真的能点：点哪张，主图换成哪张，选中态用主色描边而不是填色 */
+.thumb {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-standard);
+}
+.thumb :deep(.el-image) { width: 100%; height: 100%; }
+.thumb.on { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary); }
+.thumb:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.img-fallback { display: flex; align-items: center; justify-content: center; color: var(--color-gray-300); font-size: 40px; }
 .p-title { margin-bottom: var(--space-2); color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); font-weight: var(--fw-h1); }
 .p-brief { margin-bottom: var(--space-3); color: var(--color-gray-500); line-height: var(--lh-body-lg); }
 .price-box { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-price-bg); border-radius: var(--radius-md); }
