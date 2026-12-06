@@ -46,6 +46,25 @@
 .pager { display: flex; justify-content: flex-end; margin-top: var(--space-3); }
 
 .muted { color: var(--color-gray-400); font-size: var(--fs-mini); }
+
+/* 向量库状态：一种状态一个说法，颜色只区分「有数据」与「空」 */
+.vector-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-gray-500);
+  font-size: var(--fs-mini);
+}
+.vector-state .dot {
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  background: var(--color-gray-400);
+  border-radius: 50%;
+}
+.vector-state.is-empty { color: var(--color-gray-600); }
+.vector-state.is-empty .dot { background: var(--color-warning); }
+
 .preview-cell {
   display: -webkit-box;
   overflow: hidden;

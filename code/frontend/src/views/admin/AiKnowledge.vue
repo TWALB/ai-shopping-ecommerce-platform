@@ -6,8 +6,8 @@
         <p>导购可检索的知识全部来自这里：商品基础信息 + 参数属性。向量化后写入 Redis（product:embedding:{id}，默认 TTL 30 天，由巡检任务自动续期），供 Embedding 召回使用。</p>
       </div>
       <div class="head-actions">
-        <el-button :loading="syncing" @click="refreshAll">刷新</el-button>
-        <el-button type="primary" :loading="syncing" @click="syncAll">全量重建向量</el-button>
+        <el-button :loading="refreshing" @click="refreshAll">刷新</el-button>
+        <el-button :loading="rebuilding" @click="syncAll">全量重建向量</el-button>
       </div>
     </div>
 
@@ -44,7 +44,11 @@
         </el-select>
         <el-button type="primary" @click="search">查询</el-button>
         <span class="spacer" />
-        <span class="muted">向量通路：{{ vectorReady ? '已就绪' : '未就绪（未配置 Key 或库为空）' }}</span>
+        <span class="vector-state" :class="{ 'is-empty': vectorizedCount === 0 }">
+          <i class="dot" />{{ vectorizedCount > 0
+            ? `向量库已建 ${vectorizedCount} 件商品`
+            : '向量库为空 · 尚未建库或 Key 未配置' }}
+        </span>
       </div>
 
       <el-table :data="rows" v-loading="loading" stripe>
@@ -102,8 +106,8 @@ const pageSize = 10
 const keyword = ref('')
 const vectorized = ref(null)
 const loading = ref(false)
-const syncing = ref(false)
-const vectorReady = ref(false)
+const refreshing = ref(false)
+const rebuilding = ref(false)
 const vectorizedCount = ref(0)
 const chunkCount = ref(0)
 
@@ -127,7 +131,6 @@ async function loadSummary() {
   const list = await getChunkSummary()
   chunkCount.value = list.reduce((s, i) => s + (i.chunkCount || 0), 0)
   vectorizedCount.value = list.filter((i) => i.vectorized).length
-  vectorReady.value = vectorizedCount.value > 0
 }
 
 function search() {
@@ -136,18 +139,31 @@ function search() {
 }
 
 async function refreshAll() {
-  await Promise.all([load(), loadSummary()])
+  refreshing.value = true
+  try {
+    await Promise.all([load(), loadSummary()])
+  } finally {
+    refreshing.value = false
+  }
 }
 
 async function syncAll() {
-  await ElMessageBox.confirm('将遍历全部商品调用 Embedding 重建向量，未配置 api-key 时会失败。确认执行？', '全量重建', { type: 'warning' })
-  syncing.value = true
+  await ElMessageBox.confirm(
+    '将先清空全部向量键，再按在售商品逐条调用 Embedding 重建。无并发锁，重复点击会重复调用模型、额度翻倍；未配置 api-key 会整批失败。仅在更换向量模型、商品文本改动或清理下架残留时执行，新增商品 6 小时内由巡检自动补建。',
+    '全量重建向量',
+    { type: 'warning', confirmButtonText: '开始重建', cancelButtonText: '取消' }
+  )
+  rebuilding.value = true
   try {
     const r = await syncAiKnowledge({ full: true })
-    ElMessage.success(`重建完成：本次同步 ${r.synced} 条，库中共 ${r.total} 条向量`)
+    if (r.synced > 0) {
+      ElMessage.success(`重建完成：本次同步 ${r.synced} 条，库中共 ${r.total} 条向量`)
+    } else {
+      ElMessage.warning('未生成任何向量，请确认 api-key 配置')
+    }
     await refreshAll()
   } finally {
-    syncing.value = false
+    rebuilding.value = false
   }
 }
 
@@ -155,7 +171,11 @@ async function syncOne(row) {
   row._syncing = true
   try {
     const r = await syncAiKnowledge({ productId: row.id })
-    ElMessage.success(r.synced ? '向量已更新' : '未生成向量，请确认 api-key 配置')
+    if (r.synced) {
+      ElMessage.success('向量已更新')
+    } else {
+      ElMessage.warning('未生成向量，请确认 api-key 配置')
+    }
     await refreshAll()
   } finally {
     row._syncing = false
