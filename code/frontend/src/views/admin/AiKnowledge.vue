@@ -3,7 +3,7 @@
     <div class="ai-head">
       <div>
         <h3>商品知识库</h3>
-        <p>导购可检索的知识全部来自这里：商品基础信息 + 参数属性。向量化后写入 Redis（product:embedding:{id}，默认 TTL 30 天，由巡检任务自动续期），供 Embedding 召回使用。</p>
+        <p>导购回答时检索的知识全部来自这里：商品名称、标签、简介与参数属性；改过这些字段要重建对应商品的向量</p>
       </div>
       <div class="head-actions">
         <el-button :loading="refreshing" @click="refreshAll">刷新</el-button>
@@ -31,6 +31,7 @@
           <el-option label="未同步" :value="false" />
         </el-select>
         <el-button type="primary" @click="search">查询</el-button>
+        <el-button @click="reset">重置</el-button>
         <span class="spacer" />
         <span v-if="vectorizedCount === 0" class="vector-state is-empty">
           <i class="dot" />向量库为空 · 尚未建库或 Key 未配置
@@ -142,6 +143,12 @@ async function loadSummary() {
 function search() {
   pageNum.value = 1
   load()
+}
+
+function reset() {
+  keyword.value = ''
+  vectorized.value = null
+  search()
 }
 
 async function refreshAll() {

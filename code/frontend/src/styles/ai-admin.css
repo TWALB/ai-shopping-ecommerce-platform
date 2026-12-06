@@ -13,7 +13,8 @@
   margin: 0 0 var(--space-1);
   color: var(--color-gray-950);
   font-size: var(--fs-h1);
-  font-weight: var(--fw-h1);
+  /* 700 只留给数据看板的单个大数字，页标题靠字号拉开层级 */
+  font-weight: 600;
   line-height: var(--lh-h1);
 }
 
