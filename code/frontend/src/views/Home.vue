@@ -4,8 +4,8 @@
       <h1>欢迎来到数码商城</h1>
       <p>大模型智能导购 · 帮您快速找到合适的数码产品</p>
       <div class="banner-actions">
-        <el-button type="primary" size="large" @click="$router.push('/chat')">开始智能导购 →</el-button>
-        <el-button size="large" @click="$router.push('/products')">浏览商品</el-button>
+        <el-button class="cta cta-primary" size="large" @click="$router.push('/chat')">开始智能导购</el-button>
+        <el-button class="cta cta-ghost" size="large" @click="$router.push('/products')">浏览商品</el-button>
       </div>
     </el-card>
 
@@ -80,15 +80,19 @@ onMounted(loadHot)
 
 <style scoped>
 .home-page { max-width: var(--content-max-mall); margin: 0 auto; }
-.banner { margin-bottom: var(--space-6); border: 0; background: linear-gradient(135deg, var(--color-banner-bg-start), var(--color-banner-bg-end)); text-align: center; }
+.banner { margin-bottom: var(--space-6); border: 0; background: linear-gradient(135deg, var(--color-banner-bg-start), var(--color-banner-bg-end)); border-radius: var(--radius-lg); text-align: center; }
 .banner :deep(.el-card__body) { padding: 48px var(--space-6); }
-.banner h1 { margin-bottom: var(--space-2); color: var(--color-nav-text-active); font-size: var(--fs-display); line-height: var(--lh-display); font-weight: var(--fw-display); }
-.banner p { margin: 0; color: var(--color-nav-text); font-size: var(--fs-body-lg); }
+.banner h1 { margin-bottom: var(--space-2); color: var(--color-on-brand); font-size: var(--fs-display); line-height: var(--lh-display); font-weight: var(--fw-display); }
+.banner p { margin: 0; color: var(--color-on-brand-muted); font-size: var(--fs-body-lg); }
 .banner-actions { display: flex; justify-content: center; gap: var(--space-3); margin-top: var(--space-6); }
-.banner-actions .el-button--primary { color: var(--color-primary); background: var(--color-surface); border-color: var(--color-surface); }
-.banner-actions .el-button--primary:hover { background: var(--color-primary-light-9); border-color: var(--color-primary-light-9); }
-.banner-actions .el-button:not(.el-button--primary) { color: var(--color-nav-text-active); background: transparent; border-color: var(--color-nav-text-active); }
-.banner-actions .el-button:not(.el-button--primary):hover { background: var(--color-nav-item-hover-bg); }
+/* 横幅上的两个按钮自带外观，不继承 EP 的 primary 语义，避免「标签是主色、看到的是白色」 */
+.banner-actions .cta { height: 44px; padding: 0 var(--space-6); border-radius: var(--radius-md); font-size: var(--fs-sub); }
+.banner-actions .cta-primary { color: var(--color-primary); background: var(--color-on-brand); border: 1px solid var(--color-on-brand); }
+.banner-actions .cta-primary:hover,
+.banner-actions .cta-primary:focus { color: var(--color-primary); background: var(--color-primary-light-9); border-color: var(--color-primary-light-9); }
+.banner-actions .cta-ghost { color: var(--color-on-brand); background: transparent; border: 1px solid var(--color-on-brand-muted); }
+.banner-actions .cta-ghost:hover,
+.banner-actions .cta-ghost:focus { color: var(--color-on-brand); background: var(--color-on-brand-hover); border-color: var(--color-on-brand); }
 .section-title { margin: 0 0 var(--space-4); color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); font-weight: var(--fw-h1); }
 .grid-wrap { min-height: 420px; }
 .state-error { padding: 64px 0; text-align: center; }

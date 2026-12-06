@@ -21,6 +21,11 @@
   --color-nav-item-hover-bg: #334155;
   --color-nav-divider: rgba(255, 255, 255, 0.08);
 
+  /* 品牌色块上的前景色：横幅、登录页这类深蓝底色统一用这两个，不要借用 nav-* */
+  --color-on-brand: #FFFFFF;
+  --color-on-brand-muted: rgba(255, 255, 255, 0.82);
+  --color-on-brand-hover: rgba(255, 255, 255, 0.12);
+
   --color-price: #DC2626;
   --color-danger: #DC2626;
   --color-danger-rgb: 220, 38, 38;
