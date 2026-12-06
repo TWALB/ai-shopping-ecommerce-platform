@@ -12,13 +12,18 @@
             <el-select v-model="status" placeholder="全部状态" clearable style="width: 140px" @change="search">
               <el-option :value="0" label="待处理" />
               <el-option :value="1" label="已回复" />
+              <el-option :value="2" label="已关闭" />
             </el-select>
             <el-button @click="load">刷新</el-button>
           </div>
         </div>
       </template>
 
-      <el-table :data="list" v-loading="loading">
+      <div v-if="loadError" class="state-error">
+        <p>{{ loadError }}</p>
+        <el-button link type="primary" @click="load">重新加载</el-button>
+      </div>
+      <el-table v-else :data="list" v-loading="loading">
         <el-table-column prop="shopName" label="店铺" min-width="120" show-overflow-tooltip />
         <el-table-column label="类型" width="80">
           <template #default="{ row }">{{ typeText(row.type) }}</template>
@@ -44,7 +49,7 @@
           <el-empty description="暂无咨询或投诉记录" :image-size="96" />
         </template>
       </el-table>
-      <el-pagination v-if="total > 0" class="pager" background layout="prev, pager, next, total"
+      <el-pagination v-if="total > 0 && !loadError" class="pager" background layout="prev, pager, next, total"
                      :total="total" :page-size="pageSize" v-model:current-page="pageNum" @current-change="load" />
     </el-card>
 
@@ -76,6 +81,7 @@ import { getMyComplaintPage } from '../api/complaint'
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
+const loadError = ref('')
 const status = ref(null)
 const pageNum = ref(1)
 const pageSize = 10
@@ -87,6 +93,7 @@ const statusText = (s) => (s === 1 ? '已回复' : s === 2 ? '已关闭' : '待�
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const data = await getMyComplaintPage({
       pageNum: pageNum.value,
@@ -95,7 +102,12 @@ async function load() {
     })
     list.value = data.list || []
     total.value = data.total || 0
-  } catch (e) { /* 错误已统一提示 */ } finally {
+  } catch (e) {
+    // 失败不能落成空表：否则看起来像「我从没提过」
+    list.value = []
+    total.value = 0
+    loadError.value = '记录加载失败，请检查网络后重试'
+  } finally {
     loading.value = false
   }
 }
@@ -122,6 +134,8 @@ onMounted(load)
 .title { color: var(--color-gray-950); font-weight: 700; }
 .head-right { display: flex; gap: var(--space-3); }
 .pager { display: flex; justify-content: flex-end; margin-top: var(--space-4); }
+.state-error { padding: 64px 0; text-align: center; }
+.state-error p { margin: 0 0 var(--space-2); color: var(--color-gray-500); font-size: var(--fs-caption); }
 .detail .row { display: flex; gap: var(--space-3); padding: var(--space-2) 0; color: var(--color-gray-700); border-bottom: 1px dashed var(--color-gray-100); font-size: var(--fs-body); }
 .detail .label { width: 72px; flex: none; color: var(--color-gray-500); }
 .detail .content { flex: 1; white-space: pre-wrap; word-break: break-word; }
