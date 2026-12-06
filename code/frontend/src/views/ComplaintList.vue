@@ -1,8 +1,11 @@
 <template>
   <div class="as-page">
     <div class="page-header">
-      <h1>我的咨询与投诉</h1>
-      <p>查看咨询与投诉处理进度</p>
+      <div>
+        <h1>我的咨询与投诉</h1>
+        <p>商家回复后会出现在这里；有订单问题也可以从这里发起</p>
+      </div>
+      <el-button type="primary" @click="openCreate">发起咨询</el-button>
     </div>
     <el-card>
       <template #header>
@@ -53,6 +56,34 @@
                      :total="total" :page-size="pageSize" v-model:current-page="pageNum" @current-change="load" />
     </el-card>
 
+    <!-- 发起咨询：从自己的订单里选一单，店铺由订单带出 -->
+    <el-dialog v-model="createDialog" title="发起咨询" width="520px">
+      <el-form :model="createForm" label-width="100px">
+        <el-form-item label="关联订单" required>
+          <el-select v-model="createForm.orderId" placeholder="选择要咨询的订单" style="width: 100%"
+                     :loading="ordersLoading" filterable>
+            <el-option v-for="o in orders" :key="o.id" :value="o.id"
+                       :label="`${o.orderNo} · ${o.shopName}${o.firstItemName ? ' · ' + o.firstItemName : ''}`" />
+          </el-select>
+          <div v-if="!ordersLoading && !orders.length" class="field-hint">暂无可咨询的订单，可先在商品页「联系商家」</div>
+        </el-form-item>
+        <el-form-item label="类型" required>
+          <el-radio-group v-model="createForm.type">
+            <el-radio :value="0">咨询</el-radio>
+            <el-radio :value="1">投诉</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="内容" required>
+          <el-input v-model="createForm.content" type="textarea" :rows="5" maxlength="1000" show-word-limit
+                    placeholder="说明遇到的问题，越具体商家越容易处理" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="createDialog = false">取消</el-button>
+        <el-button type="primary" :loading="creating" @click="submitCreate">提交</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 详情抽屉：规格与售后列表一致（el-drawer + el-descriptions） -->
     <el-drawer v-model="detailDialog" :title="current?.type === 1 ? '投诉详情' : '咨询详情'" size="480px">
       <div v-if="current" class="detail">
@@ -82,7 +113,9 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { getMyComplaintPage } from '../api/complaint'
+import { ElMessage } from 'element-plus'
+import { createComplaint, getMyComplaintPage } from '../api/complaint'
+import { getOrderPage } from '../api/order'
 
 const list = ref([])
 const total = ref(0)
@@ -131,14 +164,65 @@ function openDetail(row) {
   detailDialog.value = true
 }
 
+// ===== 发起咨询 =====
+const orders = ref([])
+const ordersLoading = ref(false)
+const createDialog = ref(false)
+const creating = ref(false)
+const createForm = ref({ orderId: null, type: 0, content: '' })
+
+async function openCreate() {
+  createForm.value = { orderId: null, type: 0, content: '' }
+  createDialog.value = true
+  if (orders.value.length || ordersLoading.value) return
+  ordersLoading.value = true
+  try {
+    const data = await getOrderPage({ pageNum: 1, pageSize: 50 })
+    orders.value = data.list || []
+  } catch (e) {
+    orders.value = []
+  } finally {
+    ordersLoading.value = false
+  }
+}
+
+async function submitCreate() {
+  const f = createForm.value
+  const order = orders.value.find((o) => o.id === f.orderId)
+  if (!order) {
+    ElMessage.warning('请选择要咨询的订单')
+    return
+  }
+  if (!f.content.trim()) {
+    ElMessage.warning('请填写咨询内容')
+    return
+  }
+  creating.value = true
+  try {
+    await createComplaint({
+      shopId: order.shopId,
+      orderId: order.id,
+      type: f.type,
+      content: f.content.trim()
+    })
+    ElMessage.success('已提交，商家回复后会显示在列表里')
+    createDialog.value = false
+    pageNum.value = 1
+    load()
+  } catch (e) { /* 错误已统一提示 */ } finally {
+    creating.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
 <style scoped>
 .as-page { max-width: var(--content-max-mall); margin: 0 auto; }
-.page-header { margin-bottom: var(--space-5); }
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
 .page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); }
 .page-header p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.field-hint { margin-top: var(--space-1); color: var(--color-gray-400); font-size: var(--fs-mini); line-height: 1.6; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .head-note { color: var(--color-gray-500); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
 .head-right { display: flex; gap: var(--space-3); }
