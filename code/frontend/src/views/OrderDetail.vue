@@ -4,26 +4,30 @@
       <h1>订单详情</h1>
       <p>查看收货、商品与支付信息</p>
     </div>
-    <el-card class="head-card">
-      <div class="status-strip">{{ statusText(detail.status) }}</div>
-      <div class="head-row">
-        <span class="head-no">订单号：{{ detail.orderNo }}</span>
-        <span class="head-time">下单时间：{{ detail.createdTime?.replace('T', ' ') }}</span>
+    <div class="status-card">
+      <div class="ss-left">
+        <StatusTag :status="detail.status">{{ statusText(detail.status) }}</StatusTag>
+        <span class="ss-hint">{{ statusHint }}</span>
       </div>
-      <div v-if="detail.status === 0 && detail.payRemainingSeconds != null"
-           class="pay-timer" :class="{ urgent: isUrgent(remain), expired: remain <= 0 }">
-        <template v-if="remain > 0">
-          请在 <b>{{ formatCountdown(remain) }}</b> 内完成支付，超时订单将自动取消
-        </template>
-        <template v-else>已超过支付时限，系统将在下次扫描时关闭该订单</template>
+      <span v-if="detail.status === 0 && detail.payRemainingSeconds != null"
+            class="pay-timer"
+            role="timer"
+            :class="{ urgent: isUrgent(remain), expired: remain <= 0 }">
+        <template v-if="remain > 0">剩余 <b>{{ formatCountdown(remain) }}</b> 后自动取消</template>
+        <template v-else>已超时，订单正在关闭</template>
+      </span>
+    </div>
+
+    <div class="meta-row">
+      <span>订单号 <b class="mono">{{ detail.orderNo }}</b></span>
+      <span>下单时间 {{ detail.createdTime?.replace('T', ' ') }}</span>
+      <div class="meta-ops">
+        <el-button v-if="detail.status === 0" type="primary" @click="openPay">立即支付 ¥{{ detail.payAmount }}</el-button>
+        <el-button v-if="detail.status === 0" link type="danger" @click="cancel">取消订单</el-button>
+        <el-button v-if="detail.status === 2" type="primary" @click="confirm">确认收货</el-button>
+        <el-button v-if="detail.status === 3" @click="openComment">评价商品</el-button>
       </div>
-      <div class="head-ops">
-        <el-button v-if="detail.status === 0" type="primary" size="large" @click="openPay">立即支付 ¥{{ detail.payAmount }}</el-button>
-        <el-button v-if="detail.status === 0" size="large" @click="cancel">取消订单</el-button>
-        <el-button v-if="detail.status === 2" type="success" size="large" @click="confirm">确认收货</el-button>
-        <el-button v-if="detail.status === 3" type="warning" size="large" @click="openComment">评价商品</el-button>
-      </div>
-    </el-card>
+    </div>
 
     <el-card class="block">
       <template #header><b>收货信息</b></template>
@@ -63,7 +67,7 @@
         <span class="as-name">{{ a.productName }}</span>
         <span>{{ asTypeText(a.type) }}</span>
         <span>¥{{ a.amount }}</span>
-        <el-tag :type="asStatusTag(a.status)" size="small">{{ asStatusText(a.status) }}</el-tag>
+        <StatusTag :type="asStatusTag(a.status)">{{ asStatusText(a.status) }}</StatusTag>
         <span class="as-time">{{ a.createdTime?.replace('T', ' ') }}</span>
         <el-button v-if="a.status === 0" link type="danger" @click="cancelAfterSaleItem(a)">撤销</el-button>
       </div>
@@ -252,6 +256,15 @@ async function cancelAfterSaleItem(row) {
 
 const statusMap = { 0: '待付款', 1: '待发货', 2: '待收货', 3: '已完成', 4: '已取消', 5: '售后中' }
 const statusText = (s) => statusMap[s] || '未知'
+const statusHintMap = {
+  0: '完成支付后，商家开始备货',
+  1: '商家正在备货，发出后可在这里看物流',
+  2: '商品已发出，收到货请确认收货',
+  3: '交易已完成，可评价商品或申请售后',
+  4: '订单已取消，如需商品请重新下单',
+  5: '售后处理中，进度见下方售后记录'
+}
+const statusHint = computed(() => statusHintMap[detail.value?.status] || '')
 
 async function load() {
   detail.value = await getOrderDetail(route.params.id)
@@ -368,18 +381,18 @@ onUnmounted(() => {
 .page-header { margin-bottom: var(--space-5); }
 .page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); }
 .page-header p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
-.head-card { overflow: hidden; }
-.status-strip { margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-4); padding: var(--space-3) var(--space-5); color: var(--color-nav-text-active); background: var(--color-primary); font-size: var(--fs-h2); font-weight: 700; }
-.head-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4); }
-.head-no { color: var(--color-gray-700); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
-.head-time { color: var(--color-gray-400); font-size: var(--fs-caption); }
-.pay-timer { display: inline-block; margin-bottom: var(--space-4); padding: var(--space-1) var(--space-4); color: var(--color-warning); background: var(--color-warning-bg); border-radius: var(--radius-pill); font-size: var(--fs-caption); }
-.pay-timer b { font-size: var(--fs-body-lg); font-variant-numeric: tabular-nums; }
-.pay-timer.urgent { color: var(--color-danger); background: var(--color-danger-bg); }
-.pay-timer.expired { color: var(--color-info); background: var(--color-info-bg); }
+.status-card { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-gray-50); border: 1px solid var(--color-gray-200); border-radius: var(--radius-lg); }
+.ss-left { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.ss-hint { color: var(--color-gray-600); font-size: var(--fs-caption); }
+.meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); margin: var(--space-3) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.mono { color: var(--color-gray-700); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.2px; }
+.meta-ops { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+.pay-timer { padding: var(--space-1) var(--space-3); color: var(--color-warning); background: var(--color-warning-bg); border-left: 3px solid var(--color-warning); border-radius: var(--radius-sm); font-size: var(--fs-caption); white-space: nowrap; }
+.pay-timer b { font-size: var(--fs-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pay-timer.urgent { color: var(--color-danger); background: var(--color-danger-bg); border-left-color: var(--color-danger); }
+.pay-timer.expired { color: var(--color-info); background: var(--color-info-bg); border-left-color: var(--color-gray-300); }
 .pay-left { margin-top: var(--space-3); color: var(--color-warning); font-size: var(--fs-caption); }
 .pay-left b { font-variant-numeric: tabular-nums; }
-.head-ops { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-3); }
 .block { margin-top: var(--space-4); }
 .recv { color: var(--color-gray-950); font-weight: 600; }
 .recv-addr { margin-top: var(--space-1); color: var(--color-gray-500); }
