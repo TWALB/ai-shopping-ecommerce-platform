@@ -15,7 +15,7 @@
                 title="提交后由平台管理员审核；通过后自动开店，并开放商家中心" />
       <el-form :model="form" label-width="100px" style="max-width: 520px">
         <el-form-item label="真实姓名" required>
-          <el-input v-model="form.realName" placeholder="请输入真实姓名" />
+          <el-input v-model="form.realName" placeholder="与身份证姓名一致" />
         </el-form-item>
         <el-form-item label="身份证号">
           <el-input v-model="form.idCard" placeholder="选填，用于实名审核" />
@@ -25,7 +25,7 @@
           <el-input v-model="form.contactPhone" placeholder="11 位手机号，审核时联系你" />
         </el-form-item>
         <el-form-item label="店铺名称" required>
-          <el-input v-model="form.shopName" placeholder="拟开设店铺名称" maxlength="50" />
+          <el-input v-model="form.shopName" placeholder="如：星野数码旗舰店" maxlength="50" />
         </el-form-item>
         <el-form-item label="店铺简介">
           <el-input v-model="form.shopIntro" type="textarea" :rows="3" placeholder="店铺简介（选填）" maxlength="500" />
@@ -79,12 +79,12 @@ const resultIcon = computed(() => (status.value?.status === 1 ? 'success' : stat
 const resultTitle = computed(() => {
   if (!status.value) return ''
   if (status.value.status === 1) return '入驻申请已通过'
-  if (status.value.status === 2) return '入驻申请被拒绝'
+  if (status.value.status === 2) return '入驻申请未通过'
   return '入驻申请审核中'
 })
 const resultSub = computed(() => {
   if (!status.value) return ''
-  if (status.value.status === 1) return '已开通店铺与商家权限，可以开始发布商品了'
+  if (status.value.status === 1) return '已开通店铺与商家后台，可以发布商品了'
   if (status.value.status === 2) return '资料未通过审核，可按拒绝原因修改后重新提交'
   return '平台正在审核，结果会显示在本页'
 })
