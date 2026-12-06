@@ -1,5 +1,5 @@
 <template>
-  <el-card class="product-card" shadow="hover" v-bind="$attrs">
+  <el-card class="product-card" v-bind="$attrs">
     <div class="p-media"><slot name="media" /></div>
     <div class="p-info"><slot /></div>
   </el-card>
@@ -10,9 +10,10 @@
   margin-bottom: var(--space-4);
   overflow: hidden;
   cursor: pointer;
-  transition: box-shadow var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard);
+  transition: box-shadow var(--dur-base) var(--ease-standard);
 }
-.product-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+/* hover 只加一层阴影，不位移：卡片在网格里跳动会让人对不齐下一行 */
+.product-card:hover { box-shadow: var(--shadow-hover); }
 .product-card :deep(.el-card__body) { padding: 0; }
 .p-media {
   display: flex;
@@ -29,10 +30,9 @@
 .p-info :deep(.p-bottom) { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-3); }
 .p-info :deep(.p-price) { display: inline-flex; align-items: baseline; color: var(--color-price); }
 .p-info :deep(.p-currency) { margin-right: 2px; font-size: var(--fs-mini); }
-.p-info :deep(.p-value) { font-size: 18px; font-weight: 700; }
+.p-info :deep(.p-value) { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .p-info :deep(.add-btn) { width: 28px; min-height: 28px; height: 28px; padding: 0; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
   .product-card { transition: none; }
-  .product-card:hover { transform: none; }
 }
 </style>

@@ -44,14 +44,22 @@
       <el-row :gutter="16">
         <el-col :xs="12" :sm="8" :md="6" v-for="p in products" :key="p.id">
           <ProductCard @click="$router.push(`/products/${p.id}`)">
-            <template #media><el-image :src="p.mainImage || placeholder" fit="contain" /></template>
+            <template #media>
+              <el-image v-if="p.mainImage" :src="p.mainImage" fit="contain">
+                <template #error><div class="img-fallback"><el-icon><Picture /></el-icon></div></template>
+              </el-image>
+              <div v-else class="img-fallback"><el-icon><Picture /></el-icon></div>
+            </template>
             <div class="p-name">{{ p.productName }}</div>
-            <div class="p-subtitle">{{ p.productTitle || p.brief || `已售 ${p.sales} 件` }}</div>
+            <div class="p-subtitle">{{ p.productTitle || p.brief }}</div>
             <div class="p-bottom">
-              <div class="p-price"><span class="p-currency">¥</span><span class="p-value">{{ p.price }}</span></div>
-              <el-button class="add-btn" type="primary" circle aria-label="查看商品并加购" @click.stop="$router.push(`/products/${p.id}`)">
-                <el-icon><ShoppingCart /></el-icon>
-              </el-button>
+              <div class="p-price"><span class="p-currency">¥</span><span class="p-value">{{ fmtPrice(p.price) }}</span></div>
+              <div class="p-side">
+                <span class="p-sales">已售 {{ p.sales }} 件</span>
+                <el-button class="add-btn" type="primary" circle aria-label="查看商品详情" @click.stop="$router.push(`/products/${p.id}`)">
+                  <el-icon><ArrowRight /></el-icon>
+                </el-button>
+              </div>
             </div>
           </ProductCard>
         </el-col>
@@ -85,8 +93,13 @@ const brands = ref([])
 const total = ref(0)
 const loading = ref(false)
 const loadError = ref('')
-const placeholder = 'https://via.placeholder.com/300'
 const query = ref({ keyword: '', categoryId: null, brandId: null, minPrice: null, maxPrice: null, sortBy: 'comprehensive', pageNum: 1, pageSize: 12 })
+
+/** 一份价格一种写法：整数不带小数，带小数才留两位；配合 tabular-nums 让价格列对得齐 */
+const fmtPrice = (v) => {
+  const n = Number(v || 0)
+  return n.toLocaleString('zh-CN', { maximumFractionDigits: Number.isInteger(n) ? 0 : 2 })
+}
 
 const sortMode = computed(() => {
   const s = query.value.sortBy
@@ -208,6 +221,20 @@ onMounted(async () => {
 .sort-item.on { color: var(--color-gray-950); font-weight: 500; }
 .sort-item:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: var(--radius-xs); }
 .sort-caret { font-size: 12px; }
+
+/* 卡片内：图兜底、副行等高、价格右侧的销量与入口 */
+.img-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--color-gray-300);
+  font-size: 32px;
+}
+.p-subtitle { min-height: 18px; }
+.p-side { display: flex; align-items: center; gap: var(--space-2); }
+.p-sales { color: var(--color-gray-400); font-size: var(--fs-mini); font-variant-numeric: tabular-nums; }
 
 .pager { margin-top: var(--space-4); }
 
