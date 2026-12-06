@@ -27,7 +27,7 @@
             </span>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="complaints">我的咨询</el-dropdown-item>
+                <el-dropdown-item command="complaints">我的咨询与投诉</el-dropdown-item>
                 <el-dropdown-item command="password">修改密码</el-dropdown-item>
                 <el-dropdown-item command="logout">退出登录</el-dropdown-item>
               </el-dropdown-menu>

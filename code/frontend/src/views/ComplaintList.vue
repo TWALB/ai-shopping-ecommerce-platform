@@ -7,9 +7,9 @@
     <el-card>
       <template #header>
         <div class="head">
-          <span class="title">咨询与投诉记录</span>
+          <span class="head-note">共 {{ total }} 条</span>
           <div class="head-right">
-            <el-select v-model="status" placeholder="全部状态" clearable style="width: 140px" @change="search">
+            <el-select v-model="status" placeholder="全部状态" clearable style="width: 150px" @change="search">
               <el-option :value="0" label="待处理" />
               <el-option :value="1" label="已回复" />
               <el-option :value="2" label="已关闭" />
@@ -37,8 +37,8 @@
             <el-tag :type="row.status === 1 ? 'success' : 'warning'" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="提交时间" width="160">
-          <template #default="{ row }">{{ row.createdTime?.replace('T', ' ') }}</template>
+        <el-table-column label="提交时间" width="140">
+          <template #default="{ row }">{{ fmtTime(row.createdTime) }}</template>
         </el-table-column>
         <el-table-column label="操作" width="80" fixed="right">
           <template #default="{ row }">
@@ -53,24 +53,30 @@
                      :total="total" :page-size="pageSize" v-model:current-page="pageNum" @current-change="load" />
     </el-card>
 
-    <el-dialog v-model="detailDialog" title="咨询/投诉详情" width="560px">
+    <!-- 详情抽屉：规格与售后列表一致（el-drawer + el-descriptions） -->
+    <el-drawer v-model="detailDialog" title="咨询详情" size="480px">
       <div v-if="current" class="detail">
-        <div class="row"><span class="label">店铺</span><span>{{ current.shopName }}</span></div>
-        <div class="row"><span class="label">类型</span><span>{{ typeText(current.type) }}</span></div>
-        <div class="row"><span class="label">关联订单</span><span>{{ current.orderNo || '—' }}</span></div>
-        <div class="row"><span class="label">提交时间</span><span>{{ current.createdTime?.replace('T', ' ') }}</span></div>
-        <div class="row"><span class="label">我的内容</span><span class="content">{{ current.content }}</span></div>
-        <div class="row"><span class="label">商家回复</span>
-          <span v-if="current.replyContent" class="content reply">{{ current.replyContent }}
-            <span class="reply-time">{{ current.replyTime?.replace('T', ' ') }}</span>
-          </span>
-          <span v-else class="empty">商家暂未回复</span>
+        <el-descriptions :column="1" border>
+          <el-descriptions-item label="店铺">{{ current.shopName }}</el-descriptions-item>
+          <el-descriptions-item label="类型">{{ typeText(current.type) }}</el-descriptions-item>
+          <el-descriptions-item label="关联订单">{{ current.orderNo || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="提交时间">{{ fmtTime(current.createdTime) }}</el-descriptions-item>
+          <el-descriptions-item label="当前状态">
+            <el-tag :type="statusTag(current.status)" size="small">{{ statusText(current.status) }}</el-tag>
+          </el-descriptions-item>
+        </el-descriptions>
+
+        <div class="block-title">我的内容</div>
+        <div class="block-body">{{ current.content }}</div>
+
+        <div class="block-title">商家回复</div>
+        <div v-if="current.replyContent" class="block-body reply">
+          {{ current.replyContent }}
+          <span class="reply-time">{{ fmtTime(current.replyTime) }}</span>
         </div>
+        <div v-else class="block-body empty">商家暂未回复，回复后会显示在这里</div>
       </div>
-      <template #footer>
-        <el-button @click="detailDialog = false">关闭</el-button>
-      </template>
-    </el-dialog>
+    </el-drawer>
   </div>
 </template>
 
@@ -90,6 +96,9 @@ const current = ref(null)
 
 const typeText = (t) => (t === 1 ? '投诉' : '咨询')
 const statusText = (s) => (s === 1 ? '已回复' : s === 2 ? '已关闭' : '待处理')
+const statusTag = (s) => (s === 1 ? 'success' : s === 2 ? 'info' : 'warning')
+/** 时间到分钟：全站统一，不再把秒和 T 抛给用户 */
+const fmtTime = (t) => (t ? String(t).replace('T', ' ').slice(0, 16) : '—')
 
 async function load() {
   loading.value = true
@@ -131,15 +140,13 @@ onMounted(load)
 .page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); }
 .page-header p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.title { color: var(--color-gray-950); font-weight: 700; }
+.head-note { color: var(--color-gray-500); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
 .head-right { display: flex; gap: var(--space-3); }
 .pager { display: flex; justify-content: flex-end; margin-top: var(--space-4); }
 .state-error { padding: 64px 0; text-align: center; }
 .state-error p { margin: 0 0 var(--space-2); color: var(--color-gray-500); font-size: var(--fs-caption); }
-.detail .row { display: flex; gap: var(--space-3); padding: var(--space-2) 0; color: var(--color-gray-700); border-bottom: 1px dashed var(--color-gray-100); font-size: var(--fs-body); }
-.detail .label { width: 72px; flex: none; color: var(--color-gray-500); }
-.detail .content { flex: 1; white-space: pre-wrap; word-break: break-word; }
-.detail .reply { padding: var(--space-3); color: var(--color-gray-700); background: var(--color-gray-50); border-radius: var(--radius-sm); }
-.detail .reply-time { display: block; margin-top: var(--space-1); color: var(--color-gray-400); font-size: var(--fs-mini); }
-.detail .empty { color: var(--color-gray-400); }
+.block-title { margin: var(--space-6) 0 var(--space-2); color: var(--color-gray-950); font-weight: 600; }
+.block-body { padding: var(--space-3); color: var(--color-gray-700); background: var(--color-gray-50); border-radius: var(--radius-sm); font-size: var(--fs-body); line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+.block-body.empty { color: var(--color-gray-400); }
+.reply-time { display: block; margin-top: var(--space-2); color: var(--color-gray-400); font-size: var(--fs-mini); }
 </style>
