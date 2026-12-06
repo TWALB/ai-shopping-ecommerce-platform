@@ -26,9 +26,7 @@
               <div class="p-price"><span class="p-currency">¥</span><span class="p-value">{{ fmtPrice(p.price) }}</span></div>
               <div class="p-side">
                 <span class="p-sales">已售 {{ p.sales }} 件</span>
-                <el-button class="add-btn" type="primary" circle aria-label="查看商品详情" @click.stop="$router.push(`/products/${p.id}`)">
-                  <el-icon><ArrowRight /></el-icon>
-                </el-button>
+                <span class="p-go" aria-hidden="true"><el-icon><ArrowRight /></el-icon></span>
               </div>
             </div>
           </ProductCard>
@@ -40,6 +38,11 @@
       <div v-if="loadError" class="state-error">
         <p>{{ loadError }}</p>
         <el-button link type="primary" @click="loadHot">重新加载</el-button>
+      </div>
+      <div v-if="!empty && !loadError" class="more">
+        <el-button link type="primary" @click="$router.push('/products')">
+          查看全部商品<el-icon class="more-icon"><ArrowRight /></el-icon>
+        </el-button>
       </div>
     </div>
   </div>
@@ -95,6 +98,8 @@ onMounted(loadHot)
 .banner-actions .cta-ghost:focus { color: var(--color-on-brand); background: var(--color-on-brand-hover); border-color: var(--color-on-brand); }
 .section-title { margin: 0 0 var(--space-4); color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); font-weight: var(--fw-h1); }
 .grid-wrap { min-height: 420px; }
+.more { margin-top: var(--space-5); text-align: center; }
+.more-icon { margin-left: var(--space-1); }
 .state-error { padding: 64px 0; text-align: center; }
 .state-error p { margin: 0 0 var(--space-2); color: var(--color-gray-500); font-size: var(--fs-caption); }
 </style>
