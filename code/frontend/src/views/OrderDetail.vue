@@ -1,8 +1,10 @@
 <template>
   <div class="detail-page" v-loading="loading">
     <div class="page-header">
+      <router-link class="back-link" to="/orders">
+        <el-icon><ArrowLeft /></el-icon>返回订单列表
+      </router-link>
       <h1>订单详情</h1>
-      <p>查看收货、商品与支付信息</p>
     </div>
 
     <div v-if="loadError" class="state-error">
@@ -40,7 +42,10 @@
     <div class="cols">
       <div class="col-main">
         <el-card class="block">
-          <template #header><b>商品清单（{{ detail.shopName }}）</b></template>
+          <template #header>
+            <span class="block-title">商品清单</span>
+            <span class="block-sub">{{ detail.shopName }}</span>
+          </template>
           <div class="item" v-for="it in detail.items" :key="it.orderItemId">
             <FallbackImage :src="it.productImage" fit="contain" class="i-img" @click="$router.push(`/products/${it.productId}`)" />
             <div class="i-info">
@@ -64,7 +69,7 @@
         </el-card>
 
         <el-card v-if="afterSales.length" class="block">
-          <template #header><b>售后记录</b></template>
+          <template #header><span class="block-title">售后记录</span></template>
           <div v-for="a in afterSales" :key="a.id" class="as-row">
             <div class="as-top">
               <span class="as-no">No. {{ a.afterSaleNo }}</span>
@@ -83,14 +88,14 @@
 
       <aside class="col-side">
         <el-card class="block">
-          <template #header><b>收货信息</b></template>
+          <template #header><span class="block-title">收货信息</span></template>
           <div class="recv">{{ detail.receiver.name }}</div>
           <div class="recv-phone">{{ detail.receiver.phone }}</div>
           <div class="recv-addr">{{ detail.receiver.address }}</div>
         </el-card>
 
         <el-card v-if="tracks.length" class="block">
-          <template #header><b>物流跟踪</b></template>
+          <template #header><span class="block-title">物流跟踪</span></template>
           <div v-if="detail.logistics" class="lg-line">
             <span>{{ detail.logistics.companyName }}</span>
             <b class="mono">{{ detail.logistics.logisticsNo }}</b>
@@ -103,7 +108,7 @@
         </el-card>
 
         <el-card v-if="detail.payment" class="block">
-          <template #header><b>支付信息</b></template>
+          <template #header><span class="block-title">支付信息</span></template>
           <div class="kv"><span>流水号</span><b class="mono">{{ detail.payment.paymentNo }}</b></div>
           <div class="kv"><span>支付时间</span><b>{{ fmtTime(detail.payment.payTime) }}</b></div>
         </el-card>
@@ -116,7 +121,6 @@
     <el-dialog v-model="payDialog" title="支付订单" width="420px">
       <div class="pay-box">
         <div class="pay-amount-big">¥{{ money(detail?.payAmount) }}</div>
-        <div class="pay-tip">请确认支付金额，点击确认后完成支付</div>
         <div v-if="remain > 0" class="pay-left">剩余支付时间 <b>{{ formatCountdown(remain) }}</b></div>
       </div>
       <template #footer>
@@ -127,7 +131,7 @@
 
     <!-- 售后申请弹窗 -->
     <el-dialog v-model="afterSaleDialog" title="申请售后" width="520px">
-      <el-form label-width="90px">
+      <el-form label-width="100px">
         <el-form-item label="商品">{{ asForm.productName }}</el-form-item>
         <el-form-item label="售后类型">
           <el-radio-group v-model="asForm.type">
@@ -142,7 +146,7 @@
         </el-form-item>
         <el-form-item label="申请原因">
           <el-input v-model="asForm.reason" type="textarea" :rows="3" maxlength="300" show-word-limit
-                    placeholder="请描述问题，便于商家快速处理" />
+                    placeholder="说明商品问题，便于商家判断" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -155,18 +159,18 @@
     <el-dialog v-model="commentDialog" title="评价商品" width="640px">
       <div class="comment-item" v-for="it in detail.items" :key="it.orderItemId">
         <div class="ci-head">
-          <b>{{ it.productName }}</b>
+          <span class="ci-name">{{ it.productName }}</span>
           <span class="ci-sku">{{ it.skuName }}</span>
         </div>
         <div class="ci-form">
           <span>商品评分</span>
           <el-rate v-model="commentForms[it.orderItemId].productScore" />
-          <span class="ci-gap">物流评分</span>
+          <span>物流评分</span>
           <el-rate v-model="commentForms[it.orderItemId].logisticsScore" />
           <el-checkbox v-model="commentForms[it.orderItemId].isAnonymous" class="ci-anon">匿名</el-checkbox>
         </div>
         <el-input v-model="commentForms[it.orderItemId].content" type="textarea" :rows="2"
-                  placeholder="说说使用感受吧（选填）" maxlength="500" show-word-limit />
+                  placeholder="使用感受（选填）" maxlength="500" show-word-limit />
       </div>
       <template #footer>
         <el-button @click="commentDialog = false">取消</el-button>
@@ -341,7 +345,7 @@ async function doPay() {
   paying.value = true
   try {
     await payOrder(detail.value.id)
-    ElMessage.success('支付成功！')
+    ElMessage.success('支付成功')
     payDialog.value = false
     load()
   } catch (e) {
@@ -456,9 +460,12 @@ onUnmounted(() => {
 
 <style scoped>
 .detail-page { max-width: var(--content-max-mall); margin: 0 auto; }
-.page-header { margin-bottom: var(--space-5); }
-.page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); }
-.page-header p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.page-header { margin-bottom: var(--space-4); }
+.back-link { display: inline-flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-2); color: var(--color-gray-500); font-size: var(--fs-caption); text-decoration: none; }
+.back-link:hover { color: var(--color-primary); }
+.page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); font-weight: var(--fw-h1); }
+.block-title { color: var(--color-gray-950); font-size: var(--fs-sub); font-weight: var(--fw-sub); }
+.block-sub { margin-left: var(--space-2); color: var(--color-gray-400); font-size: var(--fs-caption); }
 .status-card { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-gray-50); border: 1px solid var(--color-gray-200); border-radius: var(--radius-lg); }
 .ss-left { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .ss-hint { color: var(--color-gray-600); font-size: var(--fs-caption); }
@@ -511,11 +518,11 @@ onUnmounted(() => {
 .kv b { color: var(--color-gray-700); font-weight: 500; }
 .remark { color: var(--color-gray-400); }
 .pay-box { padding: var(--space-5) 0; text-align: center; }
-.pay-amount-big { color: var(--color-price); font-size: 32px; font-weight: 700; }
-.pay-tip { margin-top: var(--space-2); color: var(--color-gray-400); font-size: var(--fs-caption); }
+.pay-amount-big { color: var(--color-price); font-size: var(--fs-title); font-weight: 600; font-variant-numeric: tabular-nums; }
 .comment-item { margin-bottom: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-gray-100); border-radius: var(--radius-md); }
-.ci-head { margin-bottom: var(--space-2); }
-.ci-sku { margin-left: var(--space-2); color: var(--color-gray-400); font-size: var(--fs-mini); }
+.ci-head { display: flex; align-items: baseline; gap: var(--space-2); margin-bottom: var(--space-2); }
+.ci-name { color: var(--color-gray-950); font-size: var(--fs-body); }
+.ci-sku { color: var(--color-gray-400); font-size: var(--fs-mini); }
 .ci-form { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-2); color: var(--color-gray-500); font-size: var(--fs-caption); }
 .ci-anon { margin-left: auto; }
 
