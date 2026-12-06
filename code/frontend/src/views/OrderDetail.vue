@@ -27,9 +27,9 @@
 
     <div class="meta-row">
       <span>订单号 <b class="mono">{{ detail.orderNo }}</b></span>
-      <span>下单时间 {{ detail.createdTime?.replace('T', ' ') }}</span>
+      <span>下单时间 {{ fmtTime(detail.createdTime) }}</span>
       <div class="meta-ops">
-        <el-button v-if="detail.status === 0" type="primary" @click="openPay">立即支付 ¥{{ detail.payAmount }}</el-button>
+        <el-button v-if="detail.status === 0" type="primary" @click="openPay">立即支付 ¥{{ money(detail.payAmount) }}</el-button>
         <el-button v-if="detail.status === 0" link type="danger" @click="cancel">取消订单</el-button>
         <el-button v-if="detail.status === 2" type="primary" :loading="confirming" @click="confirm">确认收货</el-button>
         <el-button v-if="detail.status === 3 && !commented" @click="openComment">评价商品</el-button>
@@ -37,71 +37,85 @@
       </div>
     </div>
 
-    <el-card class="block">
-      <template #header><b>收货信息</b></template>
-      <div class="recv">{{ detail.receiver.name }}　{{ detail.receiver.phone }}</div>
-      <div class="recv-addr">{{ detail.receiver.address }}</div>
-    </el-card>
+    <div class="cols">
+      <div class="col-main">
+        <el-card class="block">
+          <template #header><b>商品清单（{{ detail.shopName }}）</b></template>
+          <div class="item" v-for="it in detail.items" :key="it.orderItemId">
+            <FallbackImage :src="it.productImage" fit="contain" class="i-img" @click="$router.push(`/products/${it.productId}`)" />
+            <div class="i-info">
+              <div class="i-name">{{ it.productName }}</div>
+              <div class="i-sku">{{ it.skuName }}</div>
+            </div>
+            <span class="i-price">¥{{ money(it.price) }}<span class="i-qty"> × {{ it.quantity }}</span></span>
+            <span class="i-sub">¥{{ money(it.totalAmount) }}</span>
+            <span class="i-ops">
+              <el-tag v-if="runningAfterSale(it.orderItemId)" type="warning" size="small">售后处理中</el-tag>
+              <el-button v-else-if="detail.status === 2 || detail.status === 3" link type="primary"
+                         @click="openAfterSale(it)">申请售后</el-button>
+            </span>
+          </div>
+          <div class="amount-box">
+            <div class="am-row"><span>商品金额</span><b>¥{{ money(detail.totalAmount) }}</b></div>
+            <div class="am-row"><span>运费</span><b>¥{{ money(detail.freightAmount) }}</b></div>
+            <div class="am-row is-total"><span>实付金额</span><b>¥{{ money(detail.payAmount) }}</b></div>
+            <div v-if="detail.remark" class="remark">备注：{{ detail.remark }}</div>
+          </div>
+        </el-card>
 
-    <el-card class="block">
-      <template #header><b>商品清单（{{ detail.shopName }}）</b></template>
-      <div class="item" v-for="it in detail.items" :key="it.orderItemId">
-        <FallbackImage :src="it.productImage" fit="contain" class="i-img" @click="$router.push(`/products/${it.productId}`)" />
-        <div class="i-info">
-          <div class="i-name">{{ it.productName }}</div>
-          <div class="i-sku">{{ it.skuName }}</div>
-        </div>
-        <span class="i-price">¥{{ it.price }}</span>
-        <span class="i-qty">×{{ it.quantity }}</span>
-        <span class="i-sub">¥{{ it.totalAmount }}</span>
-        <span class="i-ops">
-          <el-tag v-if="runningAfterSale(it.orderItemId)" type="warning" size="small">售后处理中</el-tag>
-          <el-button v-else-if="detail.status === 2 || detail.status === 3" size="small" plain
-                     @click="openAfterSale(it)">申请售后</el-button>
-        </span>
+        <el-card v-if="afterSales.length" class="block">
+          <template #header><b>售后记录</b></template>
+          <div v-for="a in afterSales" :key="a.id" class="as-row">
+            <div class="as-top">
+              <span class="as-no">No. {{ a.afterSaleNo }}</span>
+              <StatusTag :type="asStatusTag(a.status)">{{ asStatusText(a.status) }}</StatusTag>
+              <span class="as-time">{{ fmtTime(a.createdTime) }}</span>
+              <el-button v-if="a.status === 0" link type="danger" class="as-op" @click="cancelAfterSaleItem(a)">撤销</el-button>
+            </div>
+            <div class="as-bottom">
+              <span class="as-name">{{ a.productName }}</span>
+              <span>{{ asTypeText(a.type) }}</span>
+              <span class="as-amt">¥{{ money(a.amount) }}</span>
+            </div>
+          </div>
+        </el-card>
       </div>
-      <div class="amount-box">
-        <div>商品金额：¥{{ detail.totalAmount }}</div>
-        <div>运费：¥{{ detail.freightAmount }}</div>
-        <div class="pay-amount">实付金额：<b>¥{{ detail.payAmount }}</b></div>
-        <div v-if="detail.remark" class="remark">备注：{{ detail.remark }}</div>
-      </div>
-    </el-card>
 
-    <el-card v-if="afterSales.length" class="block">
-      <template #header><b>售后记录</b></template>
-      <div v-for="a in afterSales" :key="a.id" class="as-row">
-        <span class="as-no">{{ a.afterSaleNo }}</span>
-        <span class="as-name">{{ a.productName }}</span>
-        <span>{{ asTypeText(a.type) }}</span>
-        <span>¥{{ a.amount }}</span>
-        <StatusTag :type="asStatusTag(a.status)">{{ asStatusText(a.status) }}</StatusTag>
-        <span class="as-time">{{ a.createdTime?.replace('T', ' ') }}</span>
-        <el-button v-if="a.status === 0" link type="danger" @click="cancelAfterSaleItem(a)">撤销</el-button>
-      </div>
-    </el-card>
+      <aside class="col-side">
+        <el-card class="block">
+          <template #header><b>收货信息</b></template>
+          <div class="recv">{{ detail.receiver.name }}</div>
+          <div class="recv-phone">{{ detail.receiver.phone }}</div>
+          <div class="recv-addr">{{ detail.receiver.address }}</div>
+        </el-card>
 
-    <el-card v-if="detail.payment" class="block">
-      <template #header><b>支付信息</b></template>
-      <div>支付流水号：{{ detail.payment.paymentNo }}</div>
-      <div>支付时间：{{ detail.payment.payTime?.replace('T', ' ') }}</div>
-    </el-card>
+        <el-card v-if="tracks.length" class="block">
+          <template #header><b>物流跟踪</b></template>
+          <div v-if="detail.logistics" class="lg-line">
+            <span>{{ detail.logistics.companyName }}</span>
+            <b class="mono">{{ detail.logistics.logisticsNo }}</b>
+          </div>
+          <el-timeline class="lg-track">
+            <el-timeline-item v-for="(t, i) in tracks" :key="i" :timestamp="fmtTime(t.trackTime)">
+              {{ t.trackInfo }}
+            </el-timeline-item>
+          </el-timeline>
+        </el-card>
 
-    <el-card v-if="tracks.length" class="block">
-      <template #header><b>物流跟踪（{{ detail.logistics?.companyName }} {{ detail.logistics?.logisticsNo }}）</b></template>
-      <el-timeline>
-        <el-timeline-item v-for="(t, i) in tracks" :key="i" :timestamp="t.trackTime?.replace('T', ' ')">
-          {{ t.trackInfo }}
-        </el-timeline-item>
-      </el-timeline>
-    </el-card>
+        <el-card v-if="detail.payment" class="block">
+          <template #header><b>支付信息</b></template>
+          <div class="kv"><span>流水号</span><b class="mono">{{ detail.payment.paymentNo }}</b></div>
+          <div class="kv"><span>支付时间</span><b>{{ fmtTime(detail.payment.payTime) }}</b></div>
+        </el-card>
+      </aside>
+    </div>
 
     </template>
 
     <!-- 支付弹窗 -->
     <el-dialog v-model="payDialog" title="支付订单" width="420px">
       <div class="pay-box">
-        <div class="pay-amount-big">¥{{ detail.payAmount }}</div>
+        <div class="pay-amount-big">¥{{ money(detail?.payAmount) }}</div>
         <div class="pay-tip">请确认支付金额，点击确认后完成支付</div>
         <div v-if="remain > 0" class="pay-left">剩余支付时间 <b>{{ formatCountdown(remain) }}</b></div>
       </div>
@@ -124,7 +138,7 @@
         </el-form-item>
         <el-form-item v-if="asForm.type !== 2" label="退款金额">
           <el-input-number v-model="asForm.amount" :min="0.01" :max="asForm.maxAmount" :precision="2" />
-          <span class="as-tip">该商品实付 ¥{{ asForm.maxAmount }}</span>
+          <span class="as-tip">该商品实付 ¥{{ money(asForm.maxAmount) }}</span>
         </el-form-item>
         <el-form-item label="申请原因">
           <el-input v-model="asForm.reason" type="textarea" :rows="3" maxlength="300" show-word-limit
@@ -278,6 +292,13 @@ async function cancelAfterSaleItem(row) {
 
 const statusMap = { 0: '待付款', 1: '待发货', 2: '待收货', 3: '已完成', 4: '已取消', 5: '售后中' }
 const statusText = (s) => statusMap[s] || '未知'
+/** 金额统一两位小数，配 tabular-nums 成列 */
+const money = (v) => Number(v || 0).toFixed(2)
+/** 时间统一到分钟：2026-12-06T10:20:30 → 2026-12-06 10:20 */
+function fmtTime(t) {
+  if (!t) return ''
+  return String(t).replace('T', ' ').slice(0, 16)
+}
 const statusHintMap = {
   0: '完成支付后，商家开始备货',
   1: '商家正在备货，发出后可在这里看物流',
@@ -434,7 +455,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.detail-page { max-width: 1000px; margin: 0 auto; }
+.detail-page { max-width: var(--content-max-mall); margin: 0 auto; }
 .page-header { margin-bottom: var(--space-5); }
 .page-header h1 { margin: 0; color: var(--color-gray-950); font-size: var(--fs-h1); line-height: var(--lh-h1); }
 .page-header p { margin: var(--space-1) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
@@ -453,27 +474,41 @@ onUnmounted(() => {
 .pay-timer.expired { color: var(--color-info); background: var(--color-info-bg); border-left-color: var(--color-gray-300); }
 .pay-left { margin-top: var(--space-3); color: var(--color-warning); font-size: var(--fs-caption); }
 .pay-left b { font-variant-numeric: tabular-nums; }
-.block { margin-top: var(--space-4); }
-.recv { color: var(--color-gray-950); font-weight: 600; }
-.recv-addr { margin-top: var(--space-1); color: var(--color-gray-500); }
-.item { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); min-height: 84px; padding: var(--space-2) 0; border-bottom: 1px solid var(--color-gray-100); }
-.i-img { width: 64px; height: 64px; flex: none; background: var(--color-gray-50); border-radius: var(--radius-md); cursor: pointer; }
-.i-info { flex: 1; min-width: 180px; }
-.i-name { color: var(--color-gray-950); font-weight: 600; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-4); margin-top: var(--space-4); align-items: start; }
+.block + .block { margin-top: var(--space-4); }
+.block { margin-top: 0; }
+.recv { color: var(--color-gray-950); }
+.recv-phone { margin-top: 2px; color: var(--color-gray-600); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
+.recv-addr { margin-top: var(--space-2); color: var(--color-gray-500); font-size: var(--fs-caption); line-height: 1.6; }
+.item { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--color-gray-100); }
+.item:last-of-type { border-bottom: none; }
+.i-img { width: 64px; height: 64px; flex: none; border-radius: var(--radius-md); cursor: pointer; }
+.i-info { flex: 1; min-width: 0; }
+.i-name { color: var(--color-gray-950); font-size: var(--fs-body); }
 .i-sku { margin-top: var(--space-1); color: var(--color-gray-400); font-size: var(--fs-mini); }
-.i-price { width: 80px; color: var(--color-gray-500); text-align: right; }
-.i-qty { width: 50px; color: var(--color-gray-500); text-align: center; }
-.i-sub { width: 100px; color: var(--color-gray-950); font-weight: 600; text-align: right; }
-.i-ops { width: 110px; text-align: right; }
-.i-price, .i-qty, .i-sub, .pay-amount b, .pay-amount-big { font-variant-numeric: tabular-nums; }
-.as-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-2) 0; color: var(--color-gray-500); border-bottom: 1px dashed var(--color-gray-100); font-size: var(--fs-caption); }
-.as-no { color: var(--color-gray-700); font-family: Consolas, Menlo, monospace; font-variant-numeric: tabular-nums; }
-.as-name { flex: 1; min-width: 160px; color: var(--color-gray-700); }
-.as-time { color: var(--color-gray-400); }
+.i-price { color: var(--color-gray-500); font-size: var(--fs-caption); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.i-qty { color: var(--color-gray-400); }
+.i-sub { width: 96px; color: var(--color-gray-950); font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.i-ops { width: 96px; text-align: right; }
+.as-row { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-gray-100); }
+.as-row:last-child { border-bottom: none; }
+.as-top { display: flex; align-items: center; gap: var(--space-3); }
+.as-no { color: var(--color-gray-400); font-size: var(--fs-mini); font-variant-numeric: tabular-nums; }
+.as-time { margin-left: auto; color: var(--color-gray-400); font-size: var(--fs-mini); font-variant-numeric: tabular-nums; }
+.as-op { margin-left: var(--space-1); }
+.as-bottom { display: flex; align-items: baseline; gap: var(--space-3); margin-top: var(--space-1); color: var(--color-gray-600); font-size: var(--fs-caption); }
+.as-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-amt { color: var(--color-gray-950); font-variant-numeric: tabular-nums; }
 .as-tip { margin-left: var(--space-3); color: var(--color-gray-400); font-size: var(--fs-mini); }
-.amount-box { padding-top: var(--space-3); color: var(--color-gray-500); line-height: 1.8; text-align: right; }
-.pay-amount { color: var(--color-gray-700); font-size: var(--fs-body-lg); }
-.pay-amount b { color: var(--color-price); font-size: var(--fs-h2); font-weight: 700; }
+.amount-box { padding-top: var(--space-3); }
+.am-row { display: flex; justify-content: space-between; padding: 2px 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.am-row b { color: var(--color-gray-700); font-weight: 500; font-variant-numeric: tabular-nums; }
+.am-row.is-total { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-gray-100); color: var(--color-gray-950); font-size: var(--fs-body); }
+.am-row.is-total b { color: var(--color-price); font-size: var(--fs-h2); font-weight: 600; }
+.lg-line { display: flex; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-3); margin-bottom: var(--space-3); border-bottom: 1px solid var(--color-gray-100); color: var(--color-gray-500); font-size: var(--fs-caption); }
+.lg-track { padding-left: 2px; }
+.kv { display: flex; justify-content: space-between; gap: var(--space-2); padding: 2px 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.kv b { color: var(--color-gray-700); font-weight: 500; }
 .remark { color: var(--color-gray-400); }
 .pay-box { padding: var(--space-5) 0; text-align: center; }
 .pay-amount-big { color: var(--color-price); font-size: 32px; font-weight: 700; }
@@ -483,4 +518,13 @@ onUnmounted(() => {
 .ci-sku { margin-left: var(--space-2); color: var(--color-gray-400); font-size: var(--fs-mini); }
 .ci-form { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-2); color: var(--color-gray-500); font-size: var(--fs-caption); }
 .ci-anon { margin-left: auto; }
+
+@media (max-width: 992px) {
+  .cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .meta-ops { width: 100%; margin-left: 0; }
+  .i-price, .i-sub, .i-ops { width: auto; }
+  .i-info { flex-basis: calc(100% - 76px); }
+}
 </style>
