@@ -15,19 +15,23 @@
     </div>
 
     <template v-else-if="detail">
+    <el-button class="back-link" link @click="$router.push('/products')">
+      <el-icon><ArrowLeft /></el-icon>返回商品列表
+    </el-button>
     <el-row :gutter="24">
       <!-- 左：图片区 -->
       <el-col :span="10">
-        <el-image v-if="activeImage" :src="activeImage" fit="contain" class="main-img">
+        <el-image v-if="activeImage" :src="activeImage" :alt="detail.product.productName" fit="contain" class="main-img">
           <template #error><div class="img-fallback"><el-icon><Picture /></el-icon></div></template>
         </el-image>
         <div v-else class="main-img img-fallback"><el-icon><Picture /></el-icon></div>
 
         <div class="thumb-row" v-if="gallery.length > 1">
           <button v-for="(u, i) in gallery" :key="u" type="button" class="thumb"
-                  :class="{ on: u === activeImage }" :aria-label="`查看第 ${i + 1} 张商品图`"
+                  :class="{ on: u === activeImage }"
+                  :aria-label="`查看第 ${i + 1} 张商品图`" :aria-pressed="u === activeImage"
                   @click="activeImage = u">
-            <el-image :src="u" fit="contain" />
+            <el-image :src="u" :alt="`${detail.product.productName} 第 ${i + 1} 张图`" fit="contain" />
           </button>
         </div>
       </el-col>
@@ -77,53 +81,57 @@
       </el-col>
     </el-row>
 
-    <!-- 参数 -->
-    <el-card v-if="detail.attrs.length" class="block">
-      <template #header><b>商品参数</b></template>
-      <table class="attr-table">
-        <tr v-for="a in detail.attrs" :key="a.id">
-          <td class="attr-name">{{ a.attrName }}</td>
-          <td>{{ a.attrValue }}</td>
-        </tr>
-      </table>
-    </el-card>
-
-    <!-- 评价 -->
+    <!-- 一个容器三档内容：描述 / 参数 / 评价，竖着堆两张长卡没人找得到参数 -->
     <el-card class="block">
-      <template #header>
-        <b>商品评价（{{ detail.commentSummary.total }}）</b>
-        <span class="score">商品均分 {{ detail.commentSummary.avgProductScore?.toFixed(1) }}</span>
-        <span class="score">物流均分 {{ detail.commentSummary.avgLogisticsScore?.toFixed(1) }}</span>
-      </template>
+      <el-tabs v-model="detailTab">
+        <el-tab-pane v-if="detail.product.description" label="商品描述" name="desc">
+          <p class="desc-text">{{ detail.product.description }}</p>
+        </el-tab-pane>
 
-      <div v-if="commentsError" class="comments-error">
-        <p>评价加载失败</p>
-        <el-button link type="primary" @click="loadComments">重新加载</el-button>
-      </div>
-      <el-empty v-else-if="!comments.length" description="暂无评价" :image-size="96" />
+        <el-tab-pane v-if="detail.attrs.length" :label="`规格参数（${detail.attrs.length}）`" name="attrs">
+          <table class="attr-table">
+            <tr v-for="a in detail.attrs" :key="a.id">
+              <td class="attr-name">{{ a.attrName }}</td>
+              <td>{{ a.attrValue }}</td>
+            </tr>
+          </table>
+        </el-tab-pane>
 
-      <div class="comment" v-for="c in comments" :key="c.id">
-        <div class="c-head">
-          <b class="c-nick">{{ c.nickname }}</b>
-          <el-rate :model-value="c.productScore" disabled size="small" />
-          <span class="c-label">商品</span>
-          <el-rate :model-value="c.logisticsScore" disabled size="small" />
-          <span class="c-label">物流</span>
-          <span class="c-time">{{ c.createdTime?.replace('T', ' ') }}</span>
-        </div>
-        <div class="c-content">{{ c.content || '此用户没有填写评价内容' }}</div>
-        <div class="c-imgs" v-if="c.imageUrls">
-          <el-image v-for="(u, i) in c.imageUrls.split(',')" :key="i" :src="u" fit="cover" class="c-img"
-                    :preview-src-list="c.imageUrls.split(',')" preview-teleported />
-        </div>
-        <div v-if="c.replyContent" class="c-reply">
-          商家回复：{{ c.replyContent }}
-        </div>
-      </div>
+        <el-tab-pane :label="`评价（${detail.commentSummary.total}）`" name="comments">
+          <div class="comment-summary">
+            商品 <b>{{ score(detail.commentSummary.avgProductScore) }}</b>
+            <span class="dot">·</span>
+            物流 <b>{{ score(detail.commentSummary.avgLogisticsScore) }}</b>
+          </div>
 
-      <el-pagination v-if="commentTotal > 0" class="pager" background layout="total, prev, pager, next"
-                     :total="commentTotal" :page-size="commentPageSize" v-model:current-page="commentPageNum"
-                     @current-change="loadComments" />
+          <div v-if="commentsError" class="comments-error">
+            <p>评价加载失败</p>
+            <el-button link type="primary" @click="loadComments">重新加载</el-button>
+          </div>
+          <el-empty v-else-if="!comments.length" description="暂无评价" :image-size="96" />
+
+          <div class="comment" v-for="c in comments" :key="c.id">
+            <div class="c-head">
+              <b class="c-nick">{{ c.nickname }}</b>
+              <span class="c-score">商品 <b>{{ score(c.productScore) }}</b></span>
+              <span class="c-score">物流 <b>{{ score(c.logisticsScore) }}</b></span>
+              <span class="c-time">{{ fmtDate(c.createdTime) }}</span>
+            </div>
+            <div class="c-content" v-if="c.content">{{ c.content }}</div>
+            <div class="c-imgs" v-if="c.imageUrls">
+              <el-image v-for="(u, i) in c.imageUrls.split(',')" :key="i" :src="u" :alt="`评价图片 ${i + 1}`"
+                        fit="cover" class="c-img" :preview-src-list="c.imageUrls.split(',')" preview-teleported />
+            </div>
+            <div v-if="c.replyContent" class="c-reply">
+              商家回复：{{ c.replyContent }}
+            </div>
+          </div>
+
+          <el-pagination v-if="commentTotal > 0" class="pager" background layout="total, prev, pager, next"
+                         :total="commentTotal" :page-size="commentPageSize" v-model:current-page="commentPageNum"
+                         @current-change="loadComments" />
+        </el-tab-pane>
+      </el-tabs>
     </el-card>
 
     <el-dialog v-model="complaintDialog" title="联系商家" width="460px">
@@ -145,8 +153,6 @@
         <el-button type="primary" :loading="complaintLoading" @click="submitComplaint">提交</el-button>
       </template>
     </el-dialog>
-
-    <el-button class="back-btn" @click="$router.back()">← 返回</el-button>
     </template>
   </div>
 </template>
@@ -174,6 +180,7 @@ const commentTotal = ref(0)
 const commentPageNum = ref(1)
 const commentPageSize = 5
 const commentsError = ref(false)
+const detailTab = ref('attrs')
 
 /** 图集 = 主图 + 详情图，去重去空；第一张就是主图，点哪张都切到主位 */
 const gallery = computed(() => {
@@ -200,6 +207,11 @@ const fmtPrice = (v) => {
 }
 const fmtNum = (v) => Number(v || 0).toLocaleString('zh-CN')
 
+/** 评分统一一位小数，缺失就写「—」，不要留一个空的 toFixed 结果 */
+const score = (v) => (v === null || v === undefined ? '—' : Number(v).toFixed(1))
+/** 中文界面里精确到秒没有意义，只留日期 */
+const fmtDate = (s) => (s ? String(s).slice(0, 10) : '')
+
 const maxStock = computed(() => Math.max(currentStock.value, 1))
 
 async function load() {
@@ -209,6 +221,7 @@ async function load() {
     detail.value = await getProductDetail(route.params.id)
     if (detail.value.skus.length) selectedSkuId.value = detail.value.skus[0].id
     activeImage.value = gallery.value[0] || ''
+    detailTab.value = detail.value.attrs.length ? 'attrs' : detail.value.product.description ? 'desc' : 'comments'
     loadComments()
   } catch (e) {
     detail.value = null
@@ -332,19 +345,24 @@ onMounted(load)
 .qty-box { margin-bottom: var(--space-4); }
 .action-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .block { margin-top: var(--space-5); }
-.score { margin-left: var(--space-3); color: var(--color-gray-500); font-size: var(--fs-caption); }
+.desc-text { margin: 0; color: var(--color-gray-700); font-size: var(--fs-body); line-height: 1.8; white-space: pre-wrap; }
+.comment-summary { margin-bottom: var(--space-3); color: var(--color-gray-500); font-size: var(--fs-caption); }
+.comment-summary b { color: var(--color-gray-950); font-weight: 500; font-variant-numeric: tabular-nums; }
+.comment-summary .dot { margin: 0 6px; color: var(--color-gray-300); }
 .attr-table { width: 100%; border-collapse: collapse; font-size: var(--fs-body); }
 .attr-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-gray-100); }
 .attr-name { width: 140px; color: var(--color-gray-500); background: var(--color-gray-50); }
 .comment { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-gray-100); }
 .c-head { display: flex; align-items: center; gap: var(--space-3); }
 .c-nick { font-weight: 600; }
-.c-label { color: var(--color-gray-400); font-size: var(--fs-mini); }
+.c-score { color: var(--color-gray-500); font-size: var(--fs-mini); font-variant-numeric: tabular-nums; }
+.c-score b { color: var(--color-gray-700); font-weight: 500; }
 .c-time { margin-left: auto; color: var(--color-gray-400); font-size: var(--fs-mini); }
 .c-content { margin-top: 6px; color: var(--color-gray-600); line-height: 1.6; }
 .c-imgs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 .c-img { width: 84px; height: 84px; border-radius: var(--radius-sm); }
 .c-reply { margin-top: var(--space-2); padding: var(--space-2) var(--space-3); color: var(--color-primary); background: var(--color-primary-light-9); border-radius: var(--radius-sm); font-size: var(--fs-caption); }
 .pager { margin-top: var(--space-4); justify-content: flex-end; }
-.back-btn { margin-top: var(--space-5); }
+.back-link { margin-bottom: var(--space-3); padding: 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.back-link:hover { color: var(--color-gray-950); }
 </style>
