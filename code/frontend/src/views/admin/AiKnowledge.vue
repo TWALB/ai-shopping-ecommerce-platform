@@ -11,27 +11,15 @@
       </div>
     </div>
 
-    <div class="stat-row">
-      <div class="stat-box">
-        <div class="label">知识库商品</div>
-        <div class="value">{{ total }}<small>件</small></div>
-        <div class="hint">仅在售商品参与建库，与召回候选集一致</div>
+    <div class="coverage">
+      <div class="coverage-row">
+        <span class="coverage-item"><span class="k">在售商品</span><span class="v">{{ knowledgeTotal }}<i>件</i></span></span>
+        <span class="coverage-item"><span class="k">已建向量</span><span class="v">{{ vectorizedCount }}<i>件</i></span></span>
+        <span class="coverage-item"><span class="k">待同步</span><span class="v">{{ pendingCount }}<i>件</i></span></span>
+        <span class="coverage-item"><span class="k">切片总数</span><span class="v">{{ chunkCount }}<i>条</i></span></span>
       </div>
-      <div class="stat-box">
-        <div class="label">已建立向量</div>
-        <div class="value">{{ vectorizedCount }}<small>件</small></div>
-        <div class="hint">Redis 中存在向量键</div>
-      </div>
-      <div class="stat-box">
-        <div class="label">待同步</div>
-        <div class="value">{{ total - vectorizedCount }}<small>件</small></div>
-        <div class="hint">新增或修改参数后需重建</div>
-      </div>
-      <div class="stat-box">
-        <div class="label">切片总数</div>
-        <div class="value">{{ chunkCount }}<small>条</small></div>
-        <div class="hint">按字段切分，一条字段一个切片</div>
-      </div>
+      <div class="coverage-bar"><i :style="{ width: `${coveragePct}%` }" /></div>
+      <div class="coverage-note">按在售商品统计，不受上方筛选影响 · 待同步指尚无向量键</div>
     </div>
 
     <el-card shadow="never">
@@ -44,10 +32,8 @@
         </el-select>
         <el-button type="primary" @click="search">查询</el-button>
         <span class="spacer" />
-        <span class="vector-state" :class="{ 'is-empty': vectorizedCount === 0 }">
-          <i class="dot" />{{ vectorizedCount > 0
-            ? `向量库已建 ${vectorizedCount} 件商品`
-            : '向量库为空 · 尚未建库或 Key 未配置' }}
+        <span v-if="vectorizedCount === 0" class="vector-state is-empty">
+          <i class="dot" />向量库为空 · 尚未建库或 Key 未配置
         </span>
       </div>
 
@@ -93,7 +79,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getKnowledgeProducts, getChunkSummary, syncAiKnowledge } from '../../api/adminAi'
@@ -108,8 +94,16 @@ const vectorized = ref(null)
 const loading = ref(false)
 const refreshing = ref(false)
 const rebuilding = ref(false)
+const knowledgeTotal = ref(0)
 const vectorizedCount = ref(0)
 const chunkCount = ref(0)
+
+/** 台账三数同源：都来自 chunkSummary（全部在售商品），不随列表筛选变化 */
+const pendingCount = computed(() => Math.max(0, knowledgeTotal.value - vectorizedCount.value))
+const coveragePct = computed(() => {
+  if (!knowledgeTotal.value) return 0
+  return Math.min(100, Math.round((vectorizedCount.value / knowledgeTotal.value) * 100))
+})
 
 async function load() {
   loading.value = true
@@ -129,6 +123,7 @@ async function load() {
 
 async function loadSummary() {
   const list = await getChunkSummary()
+  knowledgeTotal.value = list.length
   chunkCount.value = list.reduce((s, i) => s + (i.chunkCount || 0), 0)
   vectorizedCount.value = list.filter((i) => i.vectorized).length
 }

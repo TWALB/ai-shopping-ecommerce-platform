@@ -28,6 +28,37 @@
 
 .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
 
+/* 知识库台账：四个数读成一行一条，配一条覆盖条，不做四张等权卡 */
+.coverage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-lg);
+}
+.coverage-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-8); }
+.coverage-item { display: flex; align-items: baseline; gap: var(--space-2); }
+.coverage-item .k { color: var(--color-gray-500); font-size: var(--fs-mini); }
+.coverage-item .v {
+  color: var(--color-gray-950);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-h2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.coverage-item .v i { margin-left: 2px; color: var(--color-gray-400); font-size: var(--fs-mini); font-style: normal; font-weight: 400; }
+.coverage-bar { height: 4px; overflow: hidden; background: var(--color-gray-100); border-radius: 2px; }
+.coverage-bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 2px;
+  transition: width var(--dur-base) var(--ease-standard);
+}
+.coverage-note { color: var(--color-gray-400); font-size: var(--fs-mini); }
+
 .stat-box {
   padding: var(--space-4);
   background: var(--color-surface);
