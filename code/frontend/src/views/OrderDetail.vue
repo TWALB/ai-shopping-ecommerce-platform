@@ -1,9 +1,16 @@
 <template>
-  <div v-if="detail" class="detail-page">
+  <div class="detail-page" v-loading="loading">
     <div class="page-header">
       <h1>订单详情</h1>
       <p>查看收货、商品与支付信息</p>
     </div>
+
+    <div v-if="loadError" class="state-error">
+      <p>{{ loadError }}</p>
+      <el-button link type="primary" @click="$router.push('/orders')">返回订单列表</el-button>
+    </div>
+
+    <template v-else-if="detail">
     <div class="status-card">
       <div class="ss-left">
         <StatusTag :status="detail.status">{{ statusText(detail.status) }}</StatusTag>
@@ -24,8 +31,9 @@
       <div class="meta-ops">
         <el-button v-if="detail.status === 0" type="primary" @click="openPay">立即支付 ¥{{ detail.payAmount }}</el-button>
         <el-button v-if="detail.status === 0" link type="danger" @click="cancel">取消订单</el-button>
-        <el-button v-if="detail.status === 2" type="primary" @click="confirm">确认收货</el-button>
-        <el-button v-if="detail.status === 3" @click="openComment">评价商品</el-button>
+        <el-button v-if="detail.status === 2" type="primary" :loading="confirming" @click="confirm">确认收货</el-button>
+        <el-button v-if="detail.status === 3 && !commented" @click="openComment">评价商品</el-button>
+        <span v-else-if="detail.status === 3" class="done-hint">已提交评价</span>
       </div>
     </div>
 
@@ -87,6 +95,8 @@
         </el-timeline-item>
       </el-timeline>
     </el-card>
+
+    </template>
 
     <!-- 支付弹窗 -->
     <el-dialog v-model="payDialog" title="支付订单" width="420px">
@@ -165,6 +175,10 @@ const route = useRoute()
 const router = useRouter()
 const detail = ref(null)
 const tracks = ref([])
+const loading = ref(true)
+const loadError = ref('')
+const confirming = ref(false)
+const commented = ref(false)
 const payDialog = ref(false)
 const paying = ref(false)
 const commentDialog = ref(false)
@@ -248,10 +262,18 @@ async function submitAfterSale() {
 }
 
 async function cancelAfterSaleItem(row) {
-  await ElMessageBox.confirm(`确定撤销售后单「${row.afterSaleNo}」吗？`, '提示', { type: 'warning' })
+  try {
+    await ElMessageBox.confirm('撤销后该售后单关闭，如需处理要重新申请。', `撤销售后单 ${row.afterSaleNo}`, {
+      type: 'warning',
+      confirmButtonText: '确定撤销',
+      cancelButtonText: '保留'
+    })
+  } catch {
+    return // 用户选择「保留」
+  }
   await cancelAfterSale(row.id)
-  ElMessage.success('已撤销')
-  load()
+  ElMessage.success('售后单已撤销')
+  await load()
 }
 
 const statusMap = { 0: '待付款', 1: '待发货', 2: '待收货', 3: '已完成', 4: '已取消', 5: '售后中' }
@@ -267,15 +289,27 @@ const statusHintMap = {
 const statusHint = computed(() => statusHintMap[detail.value?.status] || '')
 
 async function load() {
-  detail.value = await getOrderDetail(route.params.id)
-  loadedAt.value = Date.now()
-  tickNow.value = loadedAt.value
-  if (detail.value.logistics) {
-    tracks.value = await getOrderTrack(route.params.id)
-  } else {
+  loading.value = true
+  loadError.value = ''
+  try {
+    detail.value = await getOrderDetail(route.params.id)
+    loadedAt.value = Date.now()
+    tickNow.value = loadedAt.value
+    if (detail.value.logistics) {
+      tracks.value = await getOrderTrack(route.params.id)
+    } else {
+      tracks.value = []
+    }
+    await loadAfterSales()
+  } catch (e) {
+    // 错误提示由 request.js 拦截器统一弹出，这里保证页面不会永久白屏
+    detail.value = null
     tracks.value = []
+    afterSales.value = []
+    loadError.value = '订单没能加载出来，可能链接已失效或无权查看'
+  } finally {
+    loading.value = false
   }
-  await loadAfterSales()
 }
 
 function openPay() {
@@ -317,10 +351,23 @@ async function cancel() {
 }
 
 async function confirm() {
-  await ElMessageBox.confirm('请确认已收到商品', '确认收货', { type: 'warning' })
-  await confirmOrder(detail.value.id)
-  ElMessage.success('已确认收货')
-  load()
+  try {
+    await ElMessageBox.confirm('请确认已收到商品，确认后订单完成，无法撤销。', '确认收货', {
+      type: 'warning',
+      confirmButtonText: '确认收货',
+      cancelButtonText: '再等等'
+    })
+  } catch {
+    return // 用户点了「再等等」
+  }
+  confirming.value = true
+  try {
+    await confirmOrder(detail.value.id)
+    ElMessage.success('已确认收货')
+    await load()
+  } finally {
+    confirming.value = false
+  }
 }
 
 function openComment() {
@@ -335,6 +382,7 @@ function openComment() {
 
 async function submitComments() {
   commenting.value = true
+  let done = 0
   try {
     for (const it of detail.value.items) {
       const f = commentForms.value[it.orderItemId]
@@ -347,11 +395,20 @@ async function submitComments() {
         content: f.content,
         isAnonymous: f.isAnonymous
       })
+      done += 1
     }
-    ElMessage.success('评价成功！')
-    commentDialog.value = false
+    if (done) {
+      ElMessage.success(`已提交 ${done} 条评价`)
+      commented.value = true
+      commentDialog.value = false
+    }
   } catch (e) {
-    /* 错误已统一提示 */
+    // 中途失败时前面几条已经入库，如实说明，避免用户以为整批没提交
+    if (done) {
+      commented.value = true
+      commentDialog.value = false
+      ElMessage.warning(`已提交 ${done} 条，剩余的请重新提交`)
+    }
   } finally {
     commenting.value = false
   }
@@ -359,8 +416,8 @@ async function submitComments() {
 
 onMounted(async () => {
   await load()
-  if (route.query.pay === '1') openPay()
-  if (route.query.comment === '1') openComment()
+  if (route.query.pay === '1' && detail.value?.status === 0) openPay()
+  if (route.query.comment === '1' && detail.value?.status === 3) openComment()
   timer = setInterval(() => {
     tickNow.value = Date.now()
     // 归零后同步一次后端：订单可能已被定时任务关闭，页面要跟着变
@@ -387,6 +444,9 @@ onUnmounted(() => {
 .meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); margin: var(--space-3) 0 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
 .mono { color: var(--color-gray-700); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: 0.2px; }
 .meta-ops { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+.done-hint { color: var(--color-gray-400); font-size: var(--fs-caption); }
+.state-error { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-8) 0; color: var(--color-gray-500); font-size: var(--fs-caption); }
+.state-error p { margin: 0; }
 .pay-timer { padding: var(--space-1) var(--space-3); color: var(--color-warning); background: var(--color-warning-bg); border-left: 3px solid var(--color-warning); border-radius: var(--radius-sm); font-size: var(--fs-caption); white-space: nowrap; }
 .pay-timer b { font-size: var(--fs-body); font-weight: 600; font-variant-numeric: tabular-nums; }
 .pay-timer.urgent { color: var(--color-danger); background: var(--color-danger-bg); border-left-color: var(--color-danger); }
