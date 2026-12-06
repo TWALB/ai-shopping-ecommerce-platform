@@ -1,8 +1,8 @@
 <template>
   <div class="home-page">
     <el-card class="banner">
-      <h1>欢迎来到数码商城</h1>
-      <p>大模型智能导购 · 帮您快速找到合适的数码产品</p>
+      <h1>说清需求，我替你选型号</h1>
+      <p>按预算和用途比对参数，直接给到能下单的那一款</p>
       <div class="banner-actions">
         <el-button class="cta cta-primary" size="large" @click="$router.push('/chat')">开始智能导购</el-button>
         <el-button class="cta cta-ghost" size="large" @click="$router.push('/products')">浏览商品</el-button>
