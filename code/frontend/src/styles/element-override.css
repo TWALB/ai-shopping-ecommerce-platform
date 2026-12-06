@@ -1,0 +1,248 @@
+/* Element Plus 映射：docs/design.md 第 7.1 章 */
+:root {
+  --el-color-primary: var(--color-primary);
+  --el-color-primary-rgb: var(--color-primary-rgb);
+  --el-color-primary-light-3: var(--color-primary-light-3);
+  --el-color-primary-light-5: var(--color-primary-light-5);
+  --el-color-primary-light-7: var(--color-primary-light-7);
+  --el-color-primary-light-8: var(--color-primary-light-8);
+  --el-color-primary-light-9: var(--color-primary-light-9);
+  --el-color-primary-dark-2: var(--color-primary-active);
+  --el-color-success: var(--color-success);
+  --el-color-success-rgb: var(--color-success-rgb);
+  --el-color-success-light-9: var(--color-success-bg);
+  --el-color-warning: var(--color-warning);
+  --el-color-warning-rgb: var(--color-warning-rgb);
+  --el-color-warning-light-9: var(--color-warning-bg);
+  --el-color-danger: var(--color-danger);
+  --el-color-danger-rgb: var(--color-danger-rgb);
+  --el-color-danger-light-9: var(--color-danger-bg);
+  --el-color-error: var(--color-danger);
+  --el-color-error-rgb: var(--color-danger-rgb);
+  --el-color-info: var(--color-info);
+  --el-color-info-rgb: var(--color-info-rgb);
+  --el-color-info-light-9: var(--color-info-bg);
+
+  --el-text-color-primary: var(--color-gray-950);
+  --el-text-color-regular: var(--color-gray-600);
+  --el-text-color-secondary: var(--color-gray-500);
+  --el-text-color-placeholder: var(--color-gray-400);
+  --el-text-color-disabled: var(--color-gray-300);
+  --el-border-color: var(--color-gray-200);
+  --el-border-color-light: var(--color-border-light);
+  --el-border-color-lighter: var(--color-gray-100);
+  --el-border-color-extra-light: var(--color-gray-50);
+  --el-fill-color-blank: var(--color-surface);
+  --el-fill-color-light: var(--color-gray-50);
+  --el-fill-color-lighter: var(--color-page-bg);
+  --el-bg-color-page: var(--color-page-bg);
+
+  --el-border-radius-base: var(--radius-md);
+  --el-border-radius-small: var(--radius-sm);
+  --el-font-size-base: var(--fs-body);
+  --el-font-family: var(--font-family-base);
+  --el-component-size: 36px;
+  --el-component-size-small: 32px;
+  --el-component-size-large: 40px;
+
+  --el-menu-bg-color: transparent;
+  --el-card-border-radius: var(--radius-lg);
+  --el-box-shadow-light: var(--shadow-card);
+  --el-table-row-hover-bg-color: var(--color-primary-bg);
+  --el-table-header-bg-color: var(--color-gray-50);
+}
+
+/* 菜单：深色变量只在后台布局内生效，避免影响商城横向顶栏。 */
+body .admin-layout .menu,
+body .merchant-layout .menu {
+  --el-menu-bg-color: transparent;
+  --el-menu-text-color: var(--color-nav-text);
+  --el-menu-active-color: var(--color-nav-text-active);
+  --el-menu-hover-bg-color: var(--color-nav-item-hover-bg);
+  --el-menu-item-height: 40px;
+  border-right: 0;
+}
+
+body .admin-layout .menu .el-menu-item,
+body .merchant-layout .menu .el-menu-item {
+  height: 40px;
+  line-height: 40px;
+  border-radius: var(--radius-md);
+}
+
+body .admin-layout .menu .el-sub-menu__title {
+  height: 40px;
+  line-height: 40px;
+  border-radius: var(--radius-md);
+}
+
+body .merchant-layout .menu .el-menu-item {
+  color: var(--color-nav-text);
+}
+
+body .admin-layout .menu .el-menu-item:hover,
+body .merchant-layout .menu .el-menu-item:hover {
+  color: var(--color-nav-text-active);
+  background: var(--color-nav-item-hover-bg);
+}
+
+body .admin-layout .menu .el-menu-item.is-active,
+body .merchant-layout .menu .el-menu-item.is-active {
+  color: var(--color-nav-text-active);
+  background: var(--color-nav-item-active-bg);
+  box-shadow: none;
+}
+
+/* 表格：保留模板中的 stripe 属性，仅以样式恢复白底与 hover。 */
+.el-table .el-table__header thead tr {
+  height: 44px;
+}
+
+.el-table .el-table__body .el-table__row {
+  height: var(--table-row-h);
+}
+
+.el-table .el-table__header th.el-table__cell {
+  color: var(--color-gray-500);
+  background: var(--color-gray-50);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+}
+
+.el-table .el-table__cell {
+  border-bottom-color: var(--color-gray-100);
+}
+
+.el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell {
+  background: var(--color-surface);
+}
+
+.el-table .el-table__body tr:hover > td.el-table__cell,
+.el-table--striped .el-table__body tr.el-table__row--striped:hover > td.el-table__cell {
+  background: var(--color-primary-bg);
+}
+
+/* 状态标签 */
+.el-tag {
+  height: 22px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-mini);
+  line-height: 20px;
+}
+
+.el-tag.el-tag--small {
+  height: 22px;
+  padding: 0 var(--space-2);
+}
+
+/* 分页：提高优先级以覆盖页面现有的居中规则。 */
+body .el-pagination.pager {
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+.el-pagination.is-background .el-pager li.is-active {
+  color: var(--color-nav-text-active);
+  background-color: var(--color-primary);
+}
+
+.el-pagination.is-background .el-pager li:not(.is-active):hover {
+  color: var(--color-primary);
+}
+
+/* 卡片 */
+.el-card {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.el-card__header {
+  padding: var(--space-4) var(--space-5);
+}
+
+/* 输入与下拉：高度由 EP 尺寸变量控制，多选与 small 不被固定高度截断。 */
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  border-radius: var(--radius-md);
+}
+
+.el-select__wrapper {
+  min-height: 36px;
+}
+
+.el-select--small .el-select__wrapper {
+  min-height: 32px;
+}
+
+.el-select--large .el-select__wrapper {
+  min-height: 40px;
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--color-primary) inset, var(--focus-ring);
+}
+
+.el-textarea__inner:focus {
+  box-shadow: var(--focus-ring);
+}
+
+.el-select__popper.el-popper,
+.el-dropdown__popper.el-popper {
+  box-shadow: var(--shadow-float);
+}
+
+.el-select-dropdown__item.is-selected {
+  color: var(--color-primary);
+}
+
+/* 弹窗：不改变定位、宽度、top 或 teleport 行为。 */
+.el-dialog {
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-float);
+}
+
+.el-dialog__header {
+  border-bottom: 1px solid var(--color-gray-200);
+}
+
+.el-dialog__body {
+  box-sizing: border-box;
+  max-height: calc(100vh - 220px);
+  padding: var(--space-6);
+  overflow-y: auto;
+}
+
+/* 统计与描述列表 */
+.el-statistic__head {
+  color: var(--color-gray-500);
+  font-size: var(--fs-mini);
+}
+
+.el-statistic__content {
+  color: var(--color-gray-950);
+  font-size: var(--fs-h2);
+  font-weight: 600;
+}
+
+.el-descriptions .el-descriptions__body .el-descriptions__table .el-descriptions__cell {
+  border-color: var(--color-gray-200);
+}
+
+.el-descriptions .el-descriptions__label {
+  background-color: var(--color-gray-50);
+}
+
+/* Tabs */
+.el-tabs__item:hover,
+.el-tabs__item.is-active {
+  color: var(--color-primary);
+}
+
+.el-tabs__active-bar {
+  height: 2px;
+  background-color: var(--color-primary);
+}

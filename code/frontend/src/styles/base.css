@@ -1,0 +1,45 @@
+/* 全局基础样式：docs/design.md 第 4.2 章、第 7.4 章 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  color: var(--color-gray-700);
+  background: var(--color-page-bg);
+  font-family: var(--font-family-base);
+  font-size: var(--fs-body);
+}
+
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-gray-300) transparent;
+}
+
+::-webkit-scrollbar {
+  width: var(--space-2);
+  height: var(--space-2);
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-gray-300);
+  border-radius: var(--radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-gray-400);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
